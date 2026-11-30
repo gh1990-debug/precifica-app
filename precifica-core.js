@@ -1,4 +1,4 @@
-const STORAGE_KEY = 'precifica_os_v2026_clean';
+noconst STORAGE_KEY = 'precifica_os_v2026_clean';
 const ADMIN_EMAILS = Array.of('gustavo369pereira@gmail.com');
 const SUPABASE_URL = 'https://' + 'zhokhxdzrvcbsojgasdd' + '.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_0PGrfWaYIzTeqDgEay8EtQ_f_UUe901';
@@ -856,20 +856,38 @@ function closeTab(id, e) {
   renderCurrentSection();
 }
 
+function restoreActiveInputFocus(tagName, attrMatch, cursorPos) {
+  if (!attrMatch) return;
+  const el = document.querySelector(`${tagName}[oninput*="${attrMatch}"]`);
+  if (el) {
+    el.focus();
+    try {
+      if (typeof cursorPos === 'number') el.setSelectionRange(cursorPos, cursorPos);
+    } catch (e) {}
+  }
+}
+
 function updateTab(field, val) {
+  const active = document.activeElement;
+  const cursorPos = (active && typeof active.selectionStart === 'number') ? active.selectionStart : null;
   Reflect.set(getTab(), field, val);
   persistState();
   renderCurrentSection();
+  restoreActiveInputFocus('input', `updateTab('${field}'`, cursorPos);
 }
 
 function updateItem(id, field, val) {
+  const active = document.activeElement;
+  const cursorPos = (active && typeof active.selectionStart === 'number') ? active.selectionStart : null;
   const it = getTab().items.find(i => i.id === id);
   if (it) {
     Reflect.set(it, field, val);
     persistState();
     renderCurrentSection();
+    restoreActiveInputFocus('input', `updateItem(${id},'${field}'`, cursorPos);
   }
 }
+
 
 function addItemSlot(focusNew = false) {
   const t = getTab();
