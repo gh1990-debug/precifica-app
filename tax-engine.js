@@ -27,7 +27,6 @@ const TaxEngine = {
     ]
   },
 
-  // Cronograma Reforma Tributária (2026 a 2033)
   reformaTimeline: {
     2026: { pisCofinsFactor: 1.0, icmsIssFactor: 1.0, cbsRate: 0.009, ibsRate: 0.001, label: 'Teste 1% (CBS 0,9% + IBS 0,1%)' },
     2027: { pisCofinsFactor: 0.0, icmsIssFactor: 1.0, cbsRate: 0.088, ibsRate: 0.001, label: 'CBS Cheia + Extinção PIS/COFINS' },
@@ -49,35 +48,22 @@ const TaxEngine = {
     const f = faixaIdx >= 0 ? faixas[faixaIdx] : faixas[faixas.length - 1];
     const dasEfetiva = rbt12 > 0 ? ((rbt12 * f.aliq) - f.ded) / rbt12 : f.aliq;
 
-    // Anexo IV paga 20% CPP Patronal sobre folha POR FORA do DAS
-    let cppExtraRate = 0;
-    if (targetAnexo === 'anexo4' && rbt12 > 0) {
-      cppExtraRate = (folha12 * 0.20) / rbt12;
-    }
-
-    // Pró-labore ideal para atingir Fator R (28%)
-    const folhaIdeal = rbt12 * 0.28;
-    const gapFolha = Math.max(0, folhaIdeal - folha12);
+    let cppExtraRate = (targetAnexo === 'anexo4' && rbt12 > 0) ? ((folha12 * 0.20) / rbt12) : 0;
+    const gapFolha = Math.max(0, (rbt12 * 0.28) - folha12);
 
     return {
       efetiva: Math.max(0, dasEfetiva + cppExtraRate),
       dasOnly: Math.max(0, dasEfetiva),
-      cppExtraRate,
-      anexoAplicado: targetAnexo,
-      faixaNum: (faixaIdx >= 0 ? faixaIdx : 5) + 1,
-      fatorR,
-      gapFolha
+      cppExtraRate, anexoAplicado: targetAnexo,
+      faixaNum: (faixaIdx >= 0 ? faixaIdx : 5) + 1, fatorR, gapFolha
     };
   },
 
   calculateItemRealCost(item, buyerRegime, year = 2026, useReforma = false) {
-    if (item.isExempt) {
-      return { baseCost: item.value, credit: 0, extraTax: 0, netCost: item.value, note: 'Isento / Monofásico' };
-    }
-    const ref = this.reformaTimeline[year] || this.reformaTimeline[2026];
-    let credit = 0;
-    let extraTax = 0;
-    let note = '';
+    if (item.isExempt) return { baseCost: item.value, credit: 0, extraTax: 0, netCost: item.value, note: 'Isento / Monofásico' };
+    const clampedYear = Math.min(2033, Math.max(2026, year));
+    const ref = this.reformaTimeline[clampedYear] || this.reformaTimeline[2026];
+    let credit = 0, extraTax = 0, note = '';
 
     if (item.mvaPct > 0) {
       extraTax += item.value * (item.mvaPct / 100) * 0.18 * ref.icmsIssFactor;
@@ -102,31 +88,26 @@ const TaxEngine = {
       note += `Créd. CBS/IBS ${((ref.cbsRate + ref.ibsRate) * 100).toFixed(1)}%`;
     }
 
-    const netCost = Math.max(0, item.value + extraTax - credit);
-    return { baseCost: item.value, credit, extraTax, netCost, note: note.trim() };
+    return { baseCost: item.value, credit, extraTax, netCost: Math.max(0, item.value + extraTax - credit), note: note.trim() };
   },
   calculatePricing(state, overrideYear = null) {
-    const year = overrideYear || state.reformaYear || 2026;
-    const useRef = state.useReforma2026 || year > 2026 || state.regime === 'hibrido';
-    const ref = this.reformaTimeline[year] || this.reformaTimeline[2026];
+    const rawYear = overrideYear || state.reformaYear || 2026;
+    const year = Math.min(2033, Math.max(2026, rawYear));
+    const useRef = state.useReforma2026 || rawYear > 2026 || state.regime === 'hibrido';
+    const ref = this.reformaTimeline[year] || this.reformaTimeline;
 
     let totalBaseCost = 0, totalCredits = 0, totalExtraTax = 0, totalNetCost = 0;
     let hasSimplesSupplierWarning = false;
 
     const processedItems = state.items.map(item => {
       const res = this.calculateItemRealCost(item, state.regime, year, useRef);
-      totalBaseCost += res.baseCost;
-      totalCredits += res.credit;
-      totalExtraTax += res.extraTax;
-      totalNetCost += res.netCost;
+      totalBaseCost += res.baseCost; totalCredits += res.credit; totalExtraTax += res.extraTax; totalNetCost += res.netCost;
       if (state.regime === 'real' && item.supplierRegime === 'simples' && !item.isExempt) hasSimplesSupplierWarning = true;
       return { ...item, ...res };
     });
 
-    let exitTaxRate = 0;
-    let externalIvaRate = useRef ? (ref.cbsRate + ref.ibsRate) : 0;
-    let taxBreakdown = [];
-    let simplesMeta = null;
+    let exitTaxRate = 0, externalIvaRate = useRef ? (ref.cbsRate + ref.ibsRate) : 0;
+    let taxBreakdown = [], simplesMeta = null;
 
     if (state.regime === 'simples') {
       simplesMeta = this.getSimplesEffectiveRate(state.rbt12, state.anexo, state.folha12);
@@ -143,7 +124,7 @@ const TaxEngine = {
       taxBreakdown.push({ label: 'DAS Residual Simples', rate: exitTaxRate });
       taxBreakdown.push({ label: 'CBS + IBS Por Fora (Crédito B2B)', rate: externalIvaRate });
     } else if (state.regime === 'presumido') {
-      const isServ = state.anexo === 'anexo3' || state.anexo === 'anexo4' || state.anexo === 'anexo5';
+      const isServ = ['anexo3', 'anexo4', 'anexo5'].includes(state.anexo);
       const basePresuncao = isServ ? 0.32 : 0.08;
       const monthlyRev = (state.rbt12 || 360000) / 12;
       const presumedProfitMonth = monthlyRev * basePresuncao;
@@ -166,7 +147,7 @@ const TaxEngine = {
     }
 
     if (externalIvaRate > 0 && state.regime !== 'hibrido') {
-      taxBreakdown.push({ label: `CBS + IBS Por Fora (${year})`, rate: externalIvaRate });
+      taxBreakdown.push({ label: `CBS + IBS Por Fora (${rawYear})`, rate: externalIvaRate });
     }
 
     const fixedExp = (state.fixedExpensePct || 0) / 100;
@@ -189,7 +170,6 @@ const TaxEngine = {
       marketplace: calcChannel((state.mktFeePct || 16) / 100, state.mktFixedFee || 6)
     };
 
-    // Cenário "Sem Re-precificar" (mantendo preço atual de 2026 nos anos futuros)
     const base2026 = overrideYear ? null : this.calculatePricing(state, 2026);
     const frozenPrice = base2026 ? base2026.channels.loja.price : channels.loja.price;
     const frozenBase = frozenPrice / (1 + externalIvaRate);
@@ -198,35 +178,46 @@ const TaxEngine = {
     return {
       processedItems, totalBaseCost, totalCredits, totalExtraTax, totalNetCost,
       exitTaxRate, externalIvaRate, taxBreakdown, channels, hasSimplesSupplierWarning,
-      simplesMeta, year, refLabel: ref.label, noRepriceProfit, frozenPrice
+      simplesMeta, year: rawYear, refLabel: ref.label, noRepriceProfit, frozenPrice
     };
   },
+  simulateDateRange(state, startYear = 2026, startMonth = 1, endYear = 2027, endMonth = 12) {
+    const y1 = parseInt(startYear) || 2026;
+    const m1 = Math.min(12, Math.max(1, parseInt(startMonth) || 1));
+    const y2 = Math.max(y1, parseInt(endYear) || y1);
+    const m2 = y2 === y1 ? Math.max(m1, Math.min(12, parseInt(endMonth) || 12)) : Math.min(12, Math.max(1, parseInt(endMonth) || 12));
 
-  // Projeção Longitudinal de 24 Meses (2 Anos: 2026 vs 2027)
-  simulateTwoYears(state) {
     const monthlyUnits = Math.max(1, state.monthlyVolume || 100);
-    const growthPct = (state.annualGrowthPct || 15) / 100;
+    const annualGrowth = (state.annualGrowthPct || 15) / 100;
+    const monthlyGrowth = Math.pow(1 + annualGrowth, 1 / 12) - 1;
     const seasonality = [0.85, 0.88, 0.95, 0.98, 1.02, 1.0, 0.96, 1.04, 1.05, 1.1, 1.25, 1.32];
-    const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-
-    const c2026 = this.calculatePricing(state, 2026).channels.loja;
-    const c2027 = this.calculatePricing({ ...state, rbt12: state.rbt12 * (1 + growthPct) }, 2027).channels.loja;
+    const monthsNames = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
     const series = [];
-    for (let y = 0; y < 2; y++) {
-      const yearNum = 2026 + y;
-      const unitCalc = y === 0 ? c2026 : c2027;
-      const mult = y === 0 ? 1 : (1 + growthPct);
-      for (let m = 0; m < 12; m++) {
-        const units = Math.round(monthlyUnits * mult * seasonality[m]);
-        series.push({
-          label: `${months[m]}/${String(yearNum).slice(2)}`,
-          year: yearNum,
-          revenue: unitCalc.price * units,
-          tax: unitCalc.taxVal * units,
-          profit: unitCalc.profit * units
-        });
+    const cacheByYear = {};
+    let curY = y1, curM = m1, stepIdx = 0;
+
+    while (curY < y2 || (curY === y2 && curM <= m2)) {
+      if (!cacheByYear[curY]) {
+        const yearDiff = curY - 2026;
+        const adjRbt = Math.max(180000, state.rbt12 * Math.pow(1 + annualGrowth, yearDiff));
+        cacheByYear[curY] = this.calculatePricing({ ...state, rbt12: adjRbt }, curY).channels.loja;
       }
+      const unitCalc = cacheByYear[curY];
+      const units = Math.round(monthlyUnits * Math.pow(1 + monthlyGrowth, stepIdx) * seasonality[curM - 1]);
+
+      series.push({
+        label: `${monthsNames[curM - 1]}/${String(curY).slice(-2)}`,
+        year: curY,
+        revenue: unitCalc.price * units,
+        tax: unitCalc.taxVal * units,
+        profit: unitCalc.profit * units
+      });
+
+      stepIdx++;
+      curM++;
+      if (curM > 12) { curM = 1; curY++; }
+      if (stepIdx > 1200) break;
     }
     return series;
   },
@@ -258,6 +249,33 @@ const TaxEngine = {
         value: Number(((vProd + vFrete + vOutro + vIPI + vST) / qCom).toFixed(2)),
         supplierRegime, customIcmsCredit: '', mvaPct: 0, isInterstate: false, isExempt: false
       });
+    });
+    return extracted;
+  },
+
+  parseCSVSheet(csvText) {
+    const lines = csvText.split(/\r?\n/).filter(l => l.trim().length > 0);
+    const extracted = [];
+    lines.forEach((line, idx) => {
+      const sep = line.includes(';') ? ';' : ',';
+      const cols = line.split(sep).map(c => c.replace(/^"|"$/g, '').trim());
+      if (cols.length < 2) return;
+      const rawVal = cols.replace(/[R$\s.]/g, '').replace(',', '.');
+      const numVal = parseFloat(rawVal);
+      if (idx === 0 && isNaN(numVal)) return;
+      if (!isNaN(numVal)) {
+        const regStr = (cols || '').toLowerCase();
+        const supplierRegime = regStr.includes('real') ? 'real' : (regStr.includes('presum') ? 'presumido' : 'simples');
+        extracted.push({
+          id: Date.now() + Math.random(),
+          name: (cols || `Item CSV #${idx + 1}`).substring(0, 30),
+          ncm: cols || '',
+          value: Number(numVal.toFixed(2)),
+          supplierRegime, customIcmsCredit: '',
+          mvaPct: parseFloat((cols || '0').replace(',', '.')) || 0,
+          isInterstate: false, isExempt: false
+        });
+      }
     });
     return extracted;
   }
