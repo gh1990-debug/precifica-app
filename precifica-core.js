@@ -1,4 +1,4 @@
-noconst STORAGE_KEY = 'precifica_os_v2026_clean';
+const STORAGE_KEY = 'precifica_os_v2026_clean';
 const ADMIN_EMAILS = Array.of('gustavo369pereira@gmail.com');
 const SUPABASE_URL = 'https://' + 'zhokhxdzrvcbsojgasdd' + '.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_0PGrfWaYIzTeqDgEay8EtQ_f_UUe901';
