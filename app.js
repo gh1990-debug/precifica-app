@@ -11,7 +11,8 @@ const defaultClient = () => ({
     rbt12: 360000, anexo: 'anexo1', folha12: 50000, icmsIssRate: 18,
     fixedExpensePct: 12, cardFeePct: 3.5, mktFeePct: 16, mktFixedFee: 6,
     targetMargin: 20, monthlyVolume: 150, annualGrowthPct: 18,
-    reformaYear: 2026, periodMode: 'unitario', useReforma2026: false,
+    reformaYear: 2026, useReforma2026: false,
+    dateFilter: { active: false, fromMonth: '', fromYear: '2026', toMonth: '', toYear: '2027' },
     items: [{ id: 1, name: 'Produto Principal', ncm: '8471.30.19', value: 100, supplierRegime: 'real', customIcmsCredit: '', mvaPct: 0, isInterstate: false, isExempt: false }]
   }],
   payments: [
@@ -28,6 +29,7 @@ let AppState = {
   plan: 'free',
   section: 'cockpit',
   wideMode: false,
+  periodDrawerOpen: false,
   office: { name: 'Contabilidade Elite', crc: 'MT-012345/O', phone: '(65) 99999-0000', logoDataUrl: '' },
   clients: [defaultClient()],
   activeClientId: null
@@ -114,7 +116,8 @@ function selectRegime(regime) {
     rbt12: 360000, anexo: 'anexo1', folha12: 50000, icmsIssRate: 18,
     fixedExpensePct: 12, cardFeePct: 3.5, mktFeePct: 16, mktFixedFee: 6,
     targetMargin: 20, monthlyVolume: 150, annualGrowthPct: 18,
-    reformaYear: 2026, periodMode: 'unitario', useReforma2026: regime === 'hibrido',
+    reformaYear: 2026, useReforma2026: regime === 'hibrido',
+    dateFilter: { active: false, fromMonth: '', fromYear: '2026', toMonth: '', toYear: '2027' },
     items: [{ id: Date.now(), name: 'Produto / Serviço Base', ncm: '8471.30.19', value: 100, supplierRegime: 'real', customIcmsCredit: '', mvaPct: 0, isInterstate: false, isExempt: false }]
   };
   client.tabs.push(newTab);
@@ -310,43 +313,124 @@ function buildCockpitHTML() {
       <button onclick="openShareModal('single')" style="padding:6px 12px;border-radius:9px;border:none;background:#F59E0B;color:#0F172A;font-size:11px;font-weight:800;">Exportar ↗</button>
     </div>`;
 }
+function parseMonthInput(val, defaultVal) {
+  if (!val) return defaultVal;
+  const str = String(val).toLowerCase().trim();
+  if (str.includes('todo') || str.includes('ano')) return defaultVal;
+  const num = parseInt(str);
+  if (!isNaN(num) && num >= 1 && num <= 12) return num;
+  const map = { jan: 1, fev: 2, mar: 3, abr: 4, mai: 5, jun: 6, jul: 7, ago: 8, set: 9, out: 10, nov: 11, dez: 12 };
+  return map[str.slice(0, 3)] || defaultVal;
+}
+
+function togglePeriodDrawer() {
+  AppState.periodDrawerOpen = !AppState.periodDrawerOpen;
+  renderCurrentSection();
+}
+
+function applyCustomPeriod() {
+  const t = getTab();
+  const fm = document.getElementById('df-from-month')?.value || '';
+  const fy = document.getElementById('df-from-year')?.value || '2026';
+  const tm = document.getElementById('df-to-month')?.value || '';
+  const ty = document.getElementById('df-to-year')?.value || fy;
+  t.dateFilter = { active: true, fromMonth: fm, fromYear: fy, toMonth: tm, toYear: ty };
+  AppState.periodDrawerOpen = false;
+  persistState(); renderCurrentSection();
+}
+
+function applyPresetYears(yearsCount) {
+  const t = getTab();
+  t.dateFilter = { active: true, fromMonth: '', fromYear: '2026', toMonth: '', toYear: String(2026 + yearsCount - 1) };
+  AppState.periodDrawerOpen = false;
+  persistState(); renderCurrentSection();
+}
+
+function resetSmartPeriod() {
+  const t = getTab();
+  t.dateFilter = { active: false, fromMonth: '', fromYear: '2026', toMonth: '', toYear: '2027' };
+  AppState.periodDrawerOpen = false;
+  persistState(); renderCurrentSection();
+}
+
 function buildVisao360HTML() {
   const client = getClient();
   const tab = getTab();
-  const series = TaxEngine.simulateTwoYears(tab);
-  const y2026 = series.filter(s => s.year === 2026);
-  const y2027 = series.filter(s => s.year === 2027);
-  const sum = (arr, k) => arr.reduce((a, b) => a + b[k], 0);
+  const df = tab.dateFilter || { active: false, fromMonth: '', fromYear: '2026', toMonth: '', toYear: '2027' };
 
-  const rev26 = sum(y2026, 'revenue'), tax26 = sum(y2026, 'tax'), prof26 = sum(y2026, 'profit');
-  const rev27 = sum(y2027, 'revenue'), tax27 = sum(y2027, 'tax'), prof27 = sum(y2027, 'profit');
+  const startY = df.active ? (parseInt(df.fromYear) || 2026) : 2026;
+  const startM = df.active ? parseMonthInput(df.fromMonth, 1) : 1;
+  const endY = df.active ? (parseInt(df.toYear) || startY) : 2027;
+  const endM = df.active ? parseMonthInput(df.toMonth, 12) : 12;
+
+  const series = TaxEngine.simulateDateRange(tab, startY, startM, endY, endM);
+  const sum = (arr, k) => arr.reduce((a, b) => a + b[k], 0);
+  const totRev = sum(series, 'revenue'), totTax = sum(series, 'tax'), totProf = sum(series, 'profit');
+  const totalMonths = series.length;
+
+  const pillLabel = df.active
+    ? `Amostragem: ${String(startM).padStart(2,'0')}/${startY} → ${String(endM).padStart(2,'0')}/${endY}`
+    : 'Contínuo Inteligente';
 
   const donutHTML = ChartsUI.renderDonut([
-    { label: 'Custos & Despesas', val: Math.max(0, rev26 - tax26 - prof26), color: '#0D9488' },
-    { label: 'Carga Tributária', val: tax26, color: '#334155' },
-    { label: 'Lucro Líquido', val: Math.max(0, prof26), color: '#D97706' }
-  ], fmtBRL(rev26), 'Ano 2026');
+    { label: 'Custos & Despesas', val: Math.max(0, totRev - totTax - totProf), color: '#0D9488' },
+    { label: 'Carga Tributária', val: totTax, color: '#334155' },
+    { label: 'Lucro Líquido', val: Math.max(0, totProf), color: '#D97706' }
+  ], fmtBRL(totRev), `${totalMonths} meses`);
 
   return `
-    ${ChartsUI.renderOfficeLetterhead(AppState.office, client, 'Visão 360° • Projeção 24 Meses')}
+    ${ChartsUI.renderOfficeLetterhead(AppState.office, client, `Visão 360° • ${pillLabel}`)}
+
     <div class="grid-4" style="margin-bottom:12px;">
-      <div class="panel-box"><label class="field-lbl">Faturamento 2026 (Ano 1)</label><strong style="font-size:18px;">${fmtBRL(rev26)}</strong></div>
-      <div class="panel-box"><label class="field-lbl">Faturamento 2027 (Ano 2)</label><strong style="font-size:18px;color:#0D9488;">${fmtBRL(rev27)}</strong></div>
-      <div class="panel-box gold-card"><label class="field-lbl" style="color:#FEF3C7;">Lucro Acumulado 2 Anos</label><strong style="font-size:18px;">${fmtBRL(prof26 + prof27)}</strong></div>
-      <div class="panel-box"><label class="field-lbl">Tributos 2 Anos</label><strong style="font-size:18px;color:#DC2626;">${fmtBRL(tax26 + tax27)}</strong></div>
+      <div class="panel-box"><label class="field-lbl">Receita no Período (${totalMonths}m)</label><strong style="font-size:18px;">${fmtBRL(totRev)}</strong></div>
+      <div class="panel-box gold-card"><label class="field-lbl" style="color:#FEF3C7;">Lucro Líquido Real</label><strong style="font-size:18px;">${fmtBRL(totProf)}</strong></div>
+      <div class="panel-box"><label class="field-lbl">Carga Tributária Total</label><strong style="font-size:18px;color:#DC2626;">${fmtBRL(totTax)}</strong></div>
+      <div class="panel-box"><label class="field-lbl">Média Mensal de Lucro</label><strong style="font-size:18px;color:#0D9488;">${fmtBRL(totProf / (totalMonths || 1))}</strong></div>
     </div>
+
     <div class="grid-2">
       <div class="panel-box">
-        <strong style="font-size:12px;display:block;margin-bottom:10px;">EVOLUÇÃO MENSAL 24 MESES (2026 vs. 2027)</strong>
-        ${ChartsUI.render24MonthsChart(series)}
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+          <strong style="font-size:12px;">EVOLUÇÃO CONTÍNUA</strong>
+          <div style="display:flex;align-items:center;gap:6px;">
+            ${df.active ? `<button onclick="resetSmartPeriod()" style="padding:5px 9px;border-radius:8px;border:1px solid #CBD5E1;background:#FFF;font-size:10px;font-weight:800;color:#0F172A;">↺ Modo Inteligente</button>` : ''}
+            <button onclick="togglePeriodDrawer()" style="padding:5px 10px;border-radius:8px;border:1px solid #CBD5E1;background:#F8FAFC;font-size:10px;font-weight:800;color:#0F172A;">
+              📅 Período: ${pillLabel} ▾
+            </button>
+          </div>
+        </div>
+
+        ${AppState.periodDrawerOpen ? `
+          <div style="padding:12px;border-radius:14px;background:#F8FAFC;border:1px solid #CBD5E1;margin-bottom:12px;">
+            <span style="font-size:10px;font-weight:800;color:#475569;display:block;margin-bottom:8px;">DIGITE OU ROLE AS GAVETAS (2006 A 2033+):</span>
+            <div class="grid-2" style="margin-bottom:6px;">
+              <div><label class="field-lbl">De: Mês (Opcional)</label><input list="months-list" id="df-from-month" value="${df.fromMonth}" placeholder="Jan (Padrão)" /></div>
+              <div><label class="field-lbl">De: Ano *</label><input list="years-list" id="df-from-year" value="${df.fromYear}" placeholder="Ex: 2006 ou 2026" /></div>
+            </div>
+            <div class="grid-2" style="margin-bottom:8px;">
+              <div><label class="field-lbl">Até: Mês (Opcional)</label><input list="months-list" id="df-to-month" value="${df.toMonth}" placeholder="Dez (Padrão)" /></div>
+              <div><label class="field-lbl">Até: Ano **</label><input list="years-list" id="df-to-year" value="${df.toYear}" placeholder="Ex: 2026 ou 2033" /></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+              <div style="display:flex;gap:4px;">
+                <button onclick="applyPresetYears(1)" style="padding:5px 8px;border-radius:7px;border:1px solid #CBD5E1;background:#FFF;font-size:10px;font-weight:700;">1 Ano</button>
+                <button onclick="applyPresetYears(5)" style="padding:5px 8px;border-radius:7px;border:1px solid #CBD5E1;background:#FFF;font-size:10px;font-weight:700;">5 Anos</button>
+                <button onclick="applyPresetYears(10)" style="padding:5px 8px;border-radius:7px;border:1px solid #CBD5E1;background:#FFF;font-size:10px;font-weight:700;">10 Anos</button>
+              </div>
+              <button onclick="applyCustomPeriod()" class="gold-card" style="padding:6px 12px;border-radius:8px;font-size:11px;font-weight:800;">Aplicar Amostragem</button>
+            </div>
+          </div>
+        ` : ''}
+
+        ${ChartsUI.renderCleanProjectionChart(series)}
       </div>
+
       <div class="panel-box">
-        <strong style="font-size:12px;display:block;margin-bottom:10px;">DESTINO DE CADA REAL FATURADO</strong>
+        <strong style="font-size:12px;display:block;margin-bottom:10px;">COMPOSIÇÃO DO PERÍODO SELECIONADO</strong>
         ${donutHTML}
       </div>
     </div>`;
 }
-
 function buildReformaHTML() {
   const tab = getTab();
   const years =;
@@ -365,24 +449,11 @@ function buildReformaHTML() {
       <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;">${yearPills}</div>
       <p style="font-size:11px;font-weight:700;color:#4338CA;margin-top:4px;">Fase ${curYear}: ${calc.refLabel}</p>
     </div>
-
     <div class="grid-3">
-      <div class="panel-box">
-        <label class="field-lbl">Preço Base Atual (2026)</label>
-        <strong style="font-size:20px;">${fmtBRL(calc.frozenPrice)}</strong>
-      </div>
-      <div class="panel-box gold-card">
-        <label class="field-lbl" style="color:#FEF3C7;">Novo Preço Ideal (${curYear})</label>
-        <strong style="font-size:20px;">${fmtBRL(loja.price)}</strong>
-        <span style="display:block;font-size:10px;">Lucro protegido: ${fmtBRL(loja.profit)}</span>
-      </div>
-      <div class="panel-box ${calc.noRepriceProfit < loja.profit ? 'loss-card' : ''}">
-        <label class="field-lbl" style="color:#FFF;">Lucro SEM Re-precificar</label>
-        <strong style="font-size:20px;">${fmtBRL(calc.noRepriceProfit)}</strong>
-        <span style="display:block;font-size:10px;">Impacto se mantiver preço antigo</span>
-      </div>
+      <div class="panel-box"><label class="field-lbl">Preço Base Atual (2026)</label><strong style="font-size:20px;">${fmtBRL(calc.frozenPrice)}</strong></div>
+      <div class="panel-box gold-card"><label class="field-lbl" style="color:#FEF3C7;">Novo Preço Ideal (${curYear})</label><strong style="font-size:20px;">${fmtBRL(loja.price)}</strong><span style="display:block;font-size:10px;">Lucro protegido: ${fmtBRL(loja.profit)}</span></div>
+      <div class="panel-box ${calc.noRepriceProfit < loja.profit ? 'loss-card' : ''}"><label class="field-lbl" style="color:#FFF;">Lucro SEM Re-precificar</label><strong style="font-size:20px;">${fmtBRL(calc.noRepriceProfit)}</strong></div>
     </div>
-
     <div class="panel-box">
       <strong style="font-size:12px;display:block;margin-bottom:8px;">ÍNDICES & COMPOSIÇÃO TRIBUTÁRIA (${curYear})</strong>
       <div class="grid-3" style="margin-bottom:10px;background:#F8FAFC;padding:10px;border-radius:12px;">
@@ -406,7 +477,6 @@ function buildCalculadorasHTML() {
         </div>
         <div style="padding:10px;border-radius:10px;background:#F0FDFA;font-size:12px;font-weight:800;color:#0F766E;" id="res-difal">DIFAL Estimado: R$ 100,00</div>
       </div>
-
       <div class="panel-box">
         <strong style="font-size:13px;display:block;margin-bottom:8px;">🔄 Markup Reverso (Preço Praticado)</strong>
         <label class="field-lbl">Preço de Venda Praticado (R$)</label><input type="number" id="calc-rev-price" value="200" oninput="runQuickCalcs()" />
@@ -420,15 +490,12 @@ function runQuickCalcs() {
   const v = parseFloat(document.getElementById('calc-difal-val')?.value) || 0;
   const inter = parseFloat(document.getElementById('calc-difal-inter')?.value) || 0;
   const intra = parseFloat(document.getElementById('calc-difal-intra')?.value) || 0;
-  const difal = Math.max(0, v * ((intra - inter) / 100));
-  if (document.getElementById('res-difal')) document.getElementById('res-difal').textContent = `DIFAL Estimado: ${fmtBRL(difal)}`;
-
+  if (document.getElementById('res-difal')) document.getElementById('res-difal').textContent = `DIFAL Estimado: ${fmtBRL(Math.max(0, v * ((intra - inter) / 100)))}`;
   const p = parseFloat(document.getElementById('calc-rev-price')?.value) || 0;
   const c = parseFloat(document.getElementById('calc-rev-cost')?.value) || 0;
-  const prof = p - c;
-  const pct = p > 0 ? (prof / p) * 100 : 0;
-  if (document.getElementById('res-rev')) document.getElementById('res-rev').textContent = `Margem Líquida Real: ${pct.toFixed(2)}% (${fmtBRL(prof)})`;
+  if (document.getElementById('res-rev')) document.getElementById('res-rev').textContent = `Margem Líquida Real: ${(p > 0 ? ((p - c) / p) * 100 : 0).toFixed(2)}% (${fmtBRL(p - c)})`;
 }
+
 function buildClientesHTML() {
   const list = AppState.clients.map(c => `
     <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:12px;border:1px solid ${c.id===AppState.activeClientId?'#D97706':'#E2E8F0'};background:${c.id===AppState.activeClientId?'#FFFBEB':'#FFF'};margin-bottom:8px;">
@@ -459,24 +526,17 @@ function addNewClient() {
   AppState.activeClientId = nc.id;
   persistState(); switchMenuSection('cockpit');
 }
-
 function selectClient(id) { AppState.activeClientId = id; persistState(); switchMenuSection('cockpit'); }
-
 function buildPagamentosHTML() {
   const client = getClient();
   const rows = client.payments.map((p, idx) => `
     <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border-bottom:1px solid #F1F5F9;">
-      <div>
-        <strong style="font-size:13px;display:block;">${p.name}</strong>
-        <span style="font-size:11px;color:#64748B;">Taxa aplicada: </span>
-        <input type="number" step="0.1" value="${p.fee}" onchange="updatePayFee(${idx}, parseFloat(this.value)||0)" style="width:70px;display:inline-block;padding:4px;margin:0;" /> %
-      </div>
+      <div><strong style="font-size:13px;display:block;">${p.name}</strong><span style="font-size:11px;color:#64748B;">Taxa: </span>
+      <input type="number" step="0.1" value="${p.fee}" onchange="updatePayFee(${idx}, parseFloat(this.value)||0)" style="width:70px;display:inline-block;padding:4px;margin:0;" /> %</div>
       <label class="switch"><input type="checkbox" ${p.active?'checked':''} onchange="togglePayActive(${idx}, this.checked)"><span class="slider"></span></label>
     </div>`).join('');
-
   return `<div class="panel-box"><strong style="font-size:14px;display:block;margin-bottom:8px;">💳 MEIOS DE RECEBIMENTO (${client.name})</strong>${rows}</div>`;
 }
-
 function updatePayFee(idx, val) {
   const c = getClient(); c.payments[idx].fee = val;
   if (c.payments[idx].id === 'cred1') getTab().cardFeePct = val;
@@ -492,10 +552,8 @@ function buildCofreHTML() {
       <div><strong style="font-size:13px;">${v.label}</strong><span style="display:block;font-size:11px;color:#64748B;">Salvo em ${v.date}</span></div>
       <button onclick="restoreFromVault(${i})" style="padding:7px 12px;border-radius:9px;border:none;background:#0F172A;color:#FFF;font-size:11px;font-weight:700;">Restaurar</button>
     </div>`).join('') || '<p style="font-size:12px;color:#64748B;">Nenhum estudo salvo no cofre deste cliente ainda.</p>';
-
   return `<div class="panel-box"><strong style="font-size:14px;display:block;margin-bottom:10px;">📂 COFRE DE ESTUDOS (${client.name})</strong>${list}</div>`;
 }
-
 function saveStudyToVault() {
   const client = getClient();
   const label = prompt('Nome para guardar este estudo:', `${getTab().title} - ${new Date().toLocaleDateString('pt-BR')}`);
@@ -503,13 +561,12 @@ function saveStudyToVault() {
   client.vault.unshift({ label, date: new Date().toLocaleString('pt-BR'), snapshot: JSON.parse(JSON.stringify(client.tabs)) });
   persistState(); alert('Estudo guardado com segurança no cofre!');
 }
-
 function restoreFromVault(idx) {
   const client = getClient();
   const item = client.vault[idx];
   if (!item) return;
   client.tabs = JSON.parse(JSON.stringify(item.snapshot));
-  client.activeTabId = client.tabs.id;
+  client.activeTabId = client.tabs[0].id;
   persistState(); switchMenuSection('cockpit');
 }
 
@@ -518,19 +575,16 @@ function buildEscritorioHTML() {
   return `
     <div class="panel-box" style="max-width:540px;">
       <strong style="font-size:14px;display:block;margin-bottom:12px;">⚙️ IDENTIDADE DO ESCRITÓRIO (WHITE-LABEL PDF)</strong>
-      <label class="field-lbl">Nome do Escritório / Empresa</label>
-      <input type="text" value="${o.name}" oninput="AppState.office.name=this.value;persistState();syncHeaderUI();" />
+      <label class="field-lbl">Nome do Escritório / Empresa</label><input type="text" value="${o.name}" oninput="AppState.office.name=this.value;persistState();syncHeaderUI();" />
       <div class="grid-2">
         <div><label class="field-lbl">Registro CRC</label><input type="text" value="${o.crc}" oninput="AppState.office.crc=this.value;persistState();" /></div>
         <div><label class="field-lbl">Telefone / WhatsApp</label><input type="text" value="${o.phone}" oninput="AppState.office.phone=this.value;persistState();" /></div>
       </div>
-      <label class="field-lbl">Logomarca (Aparece no cabeçalho dos Laudos PDF)</label>
-      <input type="file" accept="image/*" onchange="handleLogoUpload(event)" />
+      <label class="field-lbl">Logomarca (Aparece no cabeçalho dos Laudos PDF)</label><input type="file" accept="image/*" onchange="handleLogoUpload(event)" />
     </div>`;
 }
-
 function handleLogoUpload(e) {
-  const file = e.target.files;
+  const file = e.target.files[0];
   if (!file) return;
   const r = new FileReader();
   r.onload = (ev) => { AppState.office.logoDataUrl = ev.target.result; persistState(); renderCurrentSection(); };
@@ -538,12 +592,26 @@ function handleLogoUpload(e) {
 }
 
 function handleXMLUpload(event) {
-  const file = event.target.files;
+  const file = event.target.files[0];
   if (!file) return;
   const reader = new FileReader();
   reader.onload = (e) => {
     const parsed = TaxEngine.parseNFeXML(e.target.result);
     if (!parsed.length) { alert('Nenhum produto encontrado no XML.'); return; }
+    const tab = getTab();
+    tab.items = AppState.plan === 'free' ? parsed.slice(0, 3) : parsed;
+    persistState(); renderCurrentSection();
+  };
+  reader.readAsText(file);
+}
+
+function handleCSVUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const parsed = TaxEngine.parseCSVSheet(e.target.result);
+    if (!parsed.length) { alert('Não foi possível ler itens válidos na planilha CSV. Use colunas: Produto;NCM;Custo;Fornecedor'); return; }
     const tab = getTab();
     tab.items = AppState.plan === 'free' ? parsed.slice(0, 3) : parsed;
     persistState(); renderCurrentSection();
@@ -564,14 +632,10 @@ function executeShare(fmt) {
     return `*${t.title}* (${RegimeLabels[t.regime]})\nCusto Líq: ${fmtBRL(c.totalNetCost)} | Loja: ${fmtBRL(c.channels.loja.price)} | Mkt: ${fmtBRL(c.channels.marketplace.price)} | Lucro: ${fmtBRL(c.channels.loja.profit)}`;
   }).join('\n\n');
 
-  if (fmt === 'whatsapp') {
-    window.open(`https://wa.me{encodeURIComponent(`📊 *${AppState.office.name} — Estudo ${client.name}*\n\n` + textReport)}`, '_blank');
-  } else if (fmt === 'copy') {
-    navigator.clipboard.writeText(`${AppState.office.name} (CRC: ${AppState.office.crc})\nCliente: ${client.name}\n\n` + textReport);
-    alert('Parecer técnico copiado!');
-  } else if (fmt === 'pdf') {
-    closeShareModal(); window.print();
-  } else if (fmt === 'csv') {
+  if (fmt === 'whatsapp') window.open(`https://wa.me{encodeURIComponent(`📊 *${AppState.office.name} — Estudo ${client.name}*\n\n` + textReport)}`, '_blank');
+  else if (fmt === 'copy') { navigator.clipboard.writeText(`${AppState.office.name} (CRC: ${AppState.office.crc})\nCliente: ${client.name}\n\n` + textReport); alert('Parecer técnico copiado!'); }
+  else if (fmt === 'pdf') { closeShareModal(); window.print(); }
+  else if (fmt === 'csv') {
     let csv = 'Cliente;Estudo;Regime;Custo;Preco Loja;Preco Marketplace;Lucro\n';
     tabs.forEach(t => { const c = TaxEngine.calculatePricing(t); csv += `${client.name};${t.title};${RegimeLabels[t.regime]};${c.totalNetCost.toFixed(2)};${c.channels.loja.price.toFixed(2)};${c.channels.marketplace.price.toFixed(2)};${c.channels.loja.profit.toFixed(2)}\n`; });
     downloadFile(csv, `precifica-${client.name}.csv`, 'text/csv');
