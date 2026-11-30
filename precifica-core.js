@@ -1,10 +1,51 @@
-const STORAGE_KEY = 'precifica_v2026_clean';
+const STORAGE_KEY = 'precifica_os_v2026_clean';
 const ADMIN_EMAILS = Array.of('gustavo369pereira@gmail.com');
-const SUPABASE_URL = 'https://zhokhxdzrvcbsojgasdd.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_0PGrfWaYIzTeqDgEay8EtQ_f_UUe901';
-let supabaseClient = (typeof window.supabase !== 'undefined' && SUPABASE_URL && SUPABASE_ANON_KEY)
-  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-  : null;
+const SUPABASE_URL = 'https://' + 'zhokhxdzrvcbsojgasdd' + '.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_0PGrfWaYIzTeqDgEay8EtQ_f_UUe901';
+
+const CloudDB = {
+  async auth(mode, email, password) {
+    const endpoint = mode === 'signup' ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password';
+    const res = await fetch(SUPABASE_URL + endpoint, {
+      method: 'POST',
+      headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error_description || data.msg || 'Falha de autenticacao');
+    return data;
+  },
+  async resetPassword(email) {
+    const res = await fetch(SUPABASE_URL + '/auth/v1/recover', {
+      method: 'POST',
+      headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email })
+    });
+    if (!res.ok) throw new Error('Erro ao solicitar recuperacao');
+  },
+  async loadWorkspace(email, token) {
+    if (!token) return null;
+    const res = await fetch(SUPABASE_URL + '/rest/v1/precifica_workspaces?user_email=eq.' + encodeURIComponent(email) + '&select=state_json', {
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + token }
+    });
+    if (!res.ok) return null;
+    const rows = await res.json();
+    return (rows && rows.length > 0) ? rows.at(0).state_json : null;
+  },
+  async saveWorkspace(email, token, stateObj) {
+    if (!token || !email) return;
+    await fetch(SUPABASE_URL + '/rest/v1/precifica_workspaces?on_conflict=user_email', {
+      method: 'POST',
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Authorization': 'Bearer ' + token,
+        'Content-Type': 'application/json',
+        'Prefer': 'resolution=merge-duplicates'
+      },
+      body: JSON.stringify({ user_email: email, state_json: stateObj, updated_at: new Date().toISOString() })
+    });
+  }
+};
 
 const TaxEngine = {
   simplesTables: {
@@ -83,9 +124,7 @@ const TaxEngine = {
     if (item.isExempt) return { baseCost: item.value, credit: 0, extraTax: 0, netCost: item.value };
     const ref = this.getReformaYear(year);
     let credit = 0, extraTax = 0;
-    if (item.mvaPct > 0) {
-      extraTax += item.value * (item.mvaPct / 100) * 0.18 * ref.icmsIssFactor;
-    }
+    if (item.mvaPct > 0) extraTax += item.value * (item.mvaPct / 100) * 0.18 * ref.icmsIssFactor;
     if (buyerRegime === 'real') {
       const icmsRate = (item.customIcmsCredit !== '' && item.customIcmsCredit !== undefined)
         ? (parseFloat(item.customIcmsCredit) / 100)
@@ -95,12 +134,7 @@ const TaxEngine = {
     } else if ((buyerRegime === 'hibrido' || useReforma) && item.supplierRegime !== 'simples') {
       credit = item.value * (ref.cbsRate + ref.ibsRate);
     }
-    return {
-      baseCost: item.value,
-      credit,
-      extraTax,
-      netCost: Math.max(0, item.value + extraTax - credit)
-    };
+    return { baseCost: item.value, credit, extraTax, netCost: Math.max(0, item.value + extraTax - credit) };
   },
   calculatePricing(state, overrideYear = null) {
     const rawYear = overrideYear || state.reformaYear || 2026;
@@ -197,42 +231,43 @@ const TaxEngine = {
     const out = new Array();
     doc.querySelectorAll('det').forEach(det => {
       const name = det.querySelector('prod > xProd')?.textContent || 'Item XML';
-const ncm = det.querySelector('prod > NCM')?.textContent || '';
-const val = parseFloat(det.querySelector('prod > vProd')?.textContent || '0');
-out.push({
-id: Date.now() + Math.random(),
-name: name.substring(0, 30),
-ncm,
-value: val,
-supplierRegime: 'real',
-customIcmsCredit: '',
-mvaPct: 0,
-isExempt: false
-});
-});
-return out;
-},
-parseCSVSheet(csvText) {
-const out = new Array();
-csvText.split(/\r?\n/).forEach((line, idx) => {
-const cols = line.split(line.includes(';') ? ';' : ',');
-const v = parseFloat((cols.at(2) || '').replace(/[R$\s.]/g, '').replace(',', '.'));
-if (!isNaN(v)) {
-out.push({
-id: Date.now() + Math.random(),
-name: (cols.at(0) || `Item #${idx + 1}`).substring(0, 30),
-ncm: cols.at(1) || '',
-value: v,
-supplierRegime: 'simples',
-customIcmsCredit: '',
-mvaPct: 0,
-isExempt: false
-});
-}
-});
-return out;
-}
+      const ncm = det.querySelector('prod > NCM')?.textContent || '';
+      const val = parseFloat(det.querySelector('prod > vProd')?.textContent || '0');
+      out.push({
+        id: Date.now() + Math.random(),
+        name: name.substring(0, 30),
+        ncm,
+        value: val,
+        supplierRegime: 'real',
+        customIcmsCredit: '',
+        mvaPct: 0,
+        isExempt: false
+      });
+    });
+    return out;
+  },
+  parseCSVSheet(csvText) {
+    const out = new Array();
+    csvText.split(/\r?\n/).forEach((line, idx) => {
+      const cols = line.split(line.includes(';') ? ';' : ',');
+      const v = parseFloat((cols.at(2) || '').replace(/[R$\s.]/g, '').replace(',', '.'));
+      if (!isNaN(v)) {
+        out.push({
+          id: Date.now() + Math.random(),
+          name: (cols.at(0) || `Item #${idx + 1}`).substring(0, 30),
+          ncm: cols.at(1) || '',
+          value: v,
+          supplierRegime: 'simples',
+          customIcmsCredit: '',
+          mvaPct: 0,
+          isExempt: false
+        });
+      }
+    });
+    return out;
+  }
 };
+
 const ChartsUI = {
   renderDonut(slices, centerTitle, centerSub) {
     const total = slices.reduce((acc, s) => acc + Math.max(0, s.val), 0) || 1;
@@ -373,6 +408,7 @@ const defaultClient = () => ({
 let authMode = 'login';
 let AppState = {
   userEmail: '',
+  accessToken: '',
   isAdmin: false,
   planMode: 'free',
   expiresAt: null,
@@ -416,11 +452,11 @@ function setAuthMode(mode) {
 async function handleForgotPassword() {
   const email = (document.getElementById('login-email').value || '').trim();
   if (!email) { alert('Digite seu e-mail primeiro.'); return; }
-  if (supabaseClient) {
-    await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
-    alert('Link enviado para ' + email);
-  } else {
-    alert('Supabase desconectado.');
+  try {
+    await CloudDB.resetPassword(email);
+    alert('Link de redefinicao enviado para ' + email);
+  } catch (err) {
+    alert(err.message);
   }
 }
 
@@ -439,12 +475,8 @@ async function persistState() {
   const txt = document.getElementById('autosave-text');
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(AppState));
-    if (supabaseClient && AppState.userEmail) {
-      await supabaseClient.from('precifica_workspaces').upsert({
-        user_email: AppState.userEmail,
-        state_json: AppState,
-        updated_at: new Date().toISOString()
-      }, { onConflict: 'user_email' });
+    if (AppState.userEmail && AppState.accessToken) {
+      await CloudDB.saveWorkspace(AppState.userEmail, AppState.accessToken, AppState);
     }
     if (dot) dot.classList.remove('error');
     if (txt) txt.textContent = 'Auto-Save Ativo';
@@ -484,49 +516,59 @@ function getPlanLabelText() {
 
 document.getElementById('login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
+  const btn = document.getElementById('auth-submit-btn');
   const email = (document.getElementById('login-email').value || '').trim().toLowerCase();
   const pass = document.getElementById('login-pass').value;
-  if (supabaseClient) {
-    const res = authMode === 'signup'
-      ? await supabaseClient.auth.signUp({ email, password: pass })
-      : await supabaseClient.auth.signInWithPassword({ email, password: pass });
-    if (res.error) { alert('Erro de acesso: ' + res.error.message); return; }
-    if (authMode === 'signup') alert('Conta criada com sucesso! Bem-vindo ao PRECIFICA.');
-    const cloud = await supabaseClient
-      .from('precifica_workspaces')
-      .select('state_json')
-      .eq('user_email', email)
-      .maybeSingle();
-    if (cloud.data && cloud.data.state_json) {
-      AppState = Object.assign({}, AppState, cloud.data.state_json);
+  if (!email || !pass) return;
+  const oldLabel = btn.textContent;
+  btn.textContent = 'Conectando...';
+  btn.disabled = true;
+
+  try {
+    const authData = await CloudDB.auth(authMode, email, pass);
+    const token = authData.access_token || '';
+    if (authMode === 'signup' && !token) {
+      alert('Conta criada! Verifique seu e-mail ou faca login.');
+      setAuthMode('login');
+      return;
     }
-  }
-  AppState.userEmail = email;
-  const isAdm = ADMIN_EMAILS.map(x => x.toLowerCase()).includes(email);
-  AppState.isAdmin = isAdm;
-  if (isAdm) {
-    AppState.planMode = 'premium_recorrente';
-  } else {
-    const sub = AppState.adminConfig.subscribers.find(s => s.email.toLowerCase() === email);
-    if (sub) {
-      AppState.planMode = sub.planMode;
-      AppState.expiresAt = sub.expiresAt;
+    const cloudState = await CloudDB.loadWorkspace(email, token);
+    if (cloudState && cloudState.clients && cloudState.clients.length > 0) {
+      AppState = Object.assign({}, AppState, cloudState);
+    }
+    AppState.userEmail = email;
+    AppState.accessToken = token;
+    const isAdm = ADMIN_EMAILS.map(x => x.toLowerCase()).includes(email);
+    AppState.isAdmin = isAdm;
+    if (isAdm) {
+      AppState.planMode = 'premium_recorrente';
     } else {
-      AppState.planMode = 'free';
-      AppState.expiresAt = null;
-      AppState.adminConfig.subscribers.push({
-        id: 'u_' + Date.now(),
-        name: email.split('@').at(0),
-        email,
-        planMode: 'free',
-        expiresAt: null
-      });
+      const sub = AppState.adminConfig.subscribers.find(s => s.email.toLowerCase() === email);
+      if (sub) {
+        AppState.planMode = sub.planMode;
+        AppState.expiresAt = sub.expiresAt;
+      } else {
+        AppState.planMode = 'free';
+        AppState.expiresAt = null;
+        AppState.adminConfig.subscribers.push({
+          id: 'u_' + Date.now(),
+          name: email.split('@').at(0),
+          email,
+          planMode: 'free',
+          expiresAt: null
+        });
+      }
     }
+    persistState();
+    document.getElementById('login-screen').classList.add('hidden');
+    syncHeaderUI();
+    showRegimeSelector();
+  } catch (err) {
+    alert('Erro de acesso: ' + err.message);
+  } finally {
+    btn.textContent = oldLabel;
+    btn.disabled = false;
   }
-  persistState();
-  document.getElementById('login-screen').classList.add('hidden');
-  syncHeaderUI();
-  showRegimeSelector();
 });
 
 function enterDemo(mode) {
@@ -539,8 +581,10 @@ function enterDemo(mode) {
   showRegimeSelector();
 }
 
-async function logout() {
-  if (supabaseClient) await supabaseClient.auth.signOut();
+function logout() {
+  AppState.userEmail = '';
+  AppState.accessToken = '';
+  persistState();
   document.getElementById('app-shell').classList.add('hidden');
   document.getElementById('regime-screen').classList.add('hidden');
   document.getElementById('login-screen').classList.remove('hidden');
@@ -1285,7 +1329,6 @@ function selectClient(id) {
   persistState();
   switchMenuSection('cockpit');
 }
-
 function buildPagamentosHTML() {
   const client = getClient();
   const rows = client.payments.map((p, idx) => `
@@ -1402,7 +1445,6 @@ function handleCSVUpload(event) {
   };
   r.readAsText(file);
 }
-
 let shareScope = 'single', deferredInstallPrompt = null;
 function openShareModal(sc) { shareScope = sc; document.getElementById('share-modal').classList.remove('hidden'); }
 function closeShareModal() { document.getElementById('share-modal').classList.add('hidden'); }
@@ -1458,8 +1500,8 @@ function openUpgradeModal() {
     document.getElementById('upgrade-modal-desc').textContent = cfg.pausedMessage;
     box.classList.add('hidden');
   } else {
-    document.getElementById('upgrade-modal-title').textContent = 'Assinar ou Adicionar Tempo Premium';
-    document.getElementById('upgrade-modal-desc').textContent = 'Carteira ilimitada, Simples Hibrido, Presumido, Lucro Real, Reforma 2026-2033 e Laudo PDF com sua Logomarca.';
+    document.getElementById('upgrade-modal-title').textContent = 'Plano Premium Ilimitado';
+    document.getElementById('upgrade-modal-desc').textContent = 'Carteira 100+ empresas, Simples Hibrido, Presumido, Lucro Real, Reforma 2026-2033 e Laudo PDF com sua Logomarca.';
     box.classList.remove('hidden');
   }
   document.getElementById('upgrade-modal').classList.remove('hidden');
@@ -1517,4 +1559,10 @@ async function installPWA() {
   deferredInstallPrompt = null;
   document.getElementById('btn-install-app')?.classList.add('hidden');
   document.getElementById('sidebar-install-btn')?.classList.add('hidden');
+}
+
+if (AppState.userEmail) {
+  document.getElementById('login-screen')?.classList.add('hidden');
+  syncHeaderUI();
+  openWorkspaceDirect();
 }
