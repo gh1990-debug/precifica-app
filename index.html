@@ -3,19 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.4, maximum-scale=3.0, user-scalable=yes" />
-  <title>PRECIFICA | Sistema Operacional Tributário & Precificação</title>
+  <title>PRECIFICA | Sistema Operacional Tributario & Precificacao</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon-512.png" />
   <link rel="apple-touch-icon" href="icon-512.png" />
   <meta name="theme-color" content="#0F172A" />
-<link href="https://googleapis.com" rel="stylesheet">
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, sans-serif; font-variant-numeric: tabular-nums; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
     body { background: #F1F5F9; color: #0F172A; min-height: 100vh; display: flex; flex-direction: column; }
     .hidden { display: none !important; }
 
     #login-screen { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
-    .login-card { background: #FFF; width: 100%; max-width: 410px; padding: 32px 26px; border-radius: 22px; border: 1px solid #E2E8F0; box-shadow: 0 20px 40px -15px rgba(15,23,42,0.1); text-align: center; }
+    .login-card { background: #FFF; width: 100%; max-width: 410px; padding: 30px 24px; border-radius: 22px; border: 1px solid #E2E8F0; box-shadow: 0 20px 40px -15px rgba(15,23,42,0.1); text-align: center; }
     .login-card h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.8px; margin: 8px 0 6px; }
     .login-card p { font-size: 13px; color: #64748B; margin-bottom: 16px; }
     .login-card input { width: 100%; padding: 12px 14px; margin-bottom: 10px; border-radius: 11px; border: 1px solid #CBD5E1; background: #F8FAFC; font-size: 14px; }
@@ -37,7 +36,6 @@
     .tone-3 { background: linear-gradient(135deg, #1E293B 0%, #334155 100%); color: #FFF; border-left: 6px solid #F59E0B; }
     .tone-4 { background: linear-gradient(135deg, #090D16 0%, #0F172A 100%); color: #FFF; border: 1px solid rgba(217,119,6,0.55); border-left: 6px solid #D97706; }
     .pro-lock { position: absolute; top: 14px; right: 14px; background: #D97706; color: #FFF; font-size: 10px; font-weight: 800; padding: 3px 9px; border-radius: 99px; }
-
     #app-shell { display: flex; min-height: 100vh; }
     #sidebar-nav { width: 250px; background: #0F172A; color: #F8FAFC; display: flex; flex-direction: column; justify-content: space-between; padding: 16px 12px; position: fixed; top: 0; left: 0; bottom: 0; z-index: 50; transition: transform 0.25s ease; overflow-y: auto; }
     @media (max-width: 1023px) {
@@ -65,6 +63,7 @@
 
     .client-dropdown-wrap { position: relative; display: inline-block; }
     .client-dropdown-menu { position: absolute; top: calc(100% + 6px); left: 0; min-width: 250px; background: #FFF; border: 1px solid #CBD5E1; border-radius: 14px; box-shadow: 0 12px 28px rgba(15,23,42,0.14); z-index: 45; padding: 6px; }
+
     #view-container { flex: 1; padding: 12px 14px 88px; }
     .panel-box { background: #FFF; padding: 14px 16px; border-radius: 16px; border: 1px solid #E2E8F0; margin-bottom: 12px; box-shadow: 0 2px 6px rgba(15,23,42,0.02); }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -118,23 +117,23 @@
   <section id="login-screen">
     <div class="login-card">
       <img src="icon-512.png" alt="PRECIFICA" style="width:68px;height:68px;border-radius:18px;margin:0 auto 10px;display:block;box-shadow:0 8px 20px rgba(15,23,42,0.18);" />
-      <span style="display:inline-block;padding:4px 12px;border-radius:99px;font-size:10px;font-weight:800;background:#F1F5F9;color:#475569;">SISTEMA OPERACIONAL TRIBUTÁRIO 2026</span>
+      <span style="display:inline-block;padding:4px 12px;border-radius:99px;font-size:10px;font-weight:800;background:#F1F5F9;color:#475569;">SISTEMA OPERACIONAL TRIBUTARIO 2026</span>
       <h1>PRECIFICA</h1>
-      <p>Gestão multi-empresas, precificação inteligente, Reforma 2026–2033 e auditoria fiscal.</p>
+      <p>Gestao multi-empresas, precificacao inteligente, Reforma 2026-2033 e auditoria fiscal.</p>
       <div class="auth-tabs">
         <button type="button" id="tab-auth-login" onclick="setAuthMode('login')" class="auth-tab-btn active">Entrar</button>
-        <button type="button" id="tab-auth-signup" onclick="setAuthMode('signup')" class="auth-tab-btn">Criar Conta / Definir Senha</button>
+        <button type="button" id="tab-auth-signup" onclick="setAuthMode('signup')" class="auth-tab-btn">Criar Conta / Senha</button>
       </div>
-      <form id="login-form">
+      <form id="login-form" onsubmit="event.preventDefault(); return false;">
         <input type="email" id="login-email" required placeholder="seu@email.com" />
-        <input type="password" id="login-pass" required minlength="6" placeholder="Sua senha (mín. 6 dígitos)" />
+        <input type="password" id="login-pass" required minlength="6" placeholder="Sua senha (min. 6 digitos)" />
         <button type="submit" id="auth-submit-btn">Acessar Plataforma</button>
         <div style="text-align:right;margin-bottom:6px;"><a onclick="handleForgotPassword()" style="font-size:11px;font-weight:700;color:#64748B;cursor:pointer;">Esqueci minha senha</a></div>
       </form>
       <div style="margin-top:10px;padding-top:12px;border-top:1px solid #F1F5F9;">
         <button type="button" onclick="enterDemo('free')" style="background:#F1F5F9;color:#334155;">Explorar Plano Gratuito</button>
-        <button type="button" onclick="openUpgradeModal()" class="gold-card">👑 Conhecer Plano Premium</button>
-        <button type="button" id="btn-install-app" onclick="installPWA()" class="hidden" style="background:#0D9488;color:#FFF;">📲 Instalar Aplicativo</button>
+        <button type="button" onclick="openUpgradeModal()" class="gold-card">Assinar Premium — R$ 43,70 (40% OFF)</button>
+        <button type="button" id="btn-install-app" onclick="installPWA()" class="hidden" style="background:#0D9488;color:#FFF;">Instalar Aplicativo</button>
       </div>
     </div>
     <footer class="legal-footer" style="border:none;margin-top:14px;">
@@ -151,13 +150,13 @@
       </div>
     </header>
     <main>
-      <h2 style="font-size:23px;font-weight:800;">Selecione o Regime Tributário</h2>
-      <p style="font-size:13px;color:#64748B;margin-top:4px;">Anexos I a V + Reforma Tributária 2026–2033</p>
+      <h2 style="font-size:23px;font-weight:800;">Selecione o Regime Tributario</h2>
+      <p style="font-size:13px;color:#64748B;margin-top:4px;">Anexos I a V + Reforma Tributaria 2026</p>
       <div>
         <button type="button" onclick="selectRegime('simples')" class="regime-btn tone-1"><span>Simples Nacional</span><span>01 • Anexos I, II, III, IV (CPP) e V (Fator R)</span></button>
-        <button type="button" onclick="selectRegime('hibrido')" class="regime-btn tone-2"><span class="pro-lock hidden">PRO</span><span>Simples Nacional Híbrido</span><span>02 • Transição 2026–2033 • CBS/IBS por fora B2B</span></button>
+        <button type="button" onclick="selectRegime('hibrido')" class="regime-btn tone-2"><span class="pro-lock hidden">PRO</span><span>Simples Nacional Hibrido</span><span>02 • Transicao 2026-2033 • CBS/IBS por fora B2B</span></button>
         <button type="button" onclick="selectRegime('presumido')" class="regime-btn tone-3"><span class="pro-lock hidden">PRO</span><span>Lucro Presumido</span><span>03 • IRPJ (+Adic. 10%), CSLL, PIS/COFINS + ICMS/ISS</span></button>
-        <button type="button" onclick="selectRegime('real')" class="regime-btn tone-4"><span class="pro-lock hidden">PRO</span><span>Lucro Real</span><span>04 • Não-Cumulativo • Créditos Integrais & NCM</span></button>
+        <button type="button" onclick="selectRegime('real')" class="regime-btn tone-4"><span class="pro-lock hidden">PRO</span><span>Lucro Real</span><span>04 • Nao-Cumulativo • Creditos Integrais & NCM</span></button>
       </div>
     </main>
     <footer class="legal-footer" style="border:none;"><a onclick="openLegalModal('termos')">Termos de Uso</a> • <a onclick="openLegalModal('privacidade')">Privacidade</a> • <a onclick="openLegalModal('reembolso')">Reembolso</a> • <a onclick="openLegalModal('suporte')">Suporte</a></footer>
@@ -171,33 +170,33 @@
           <img id="sidebar-logo-img" src="" class="hidden" style="width:36px;height:36px;border-radius:9px;object-fit:cover;background:#FFF;" />
           <img id="sidebar-logo-fallback" src="icon-512.png" alt="PRECIFICA" style="width:36px;height:36px;border-radius:9px;object-fit:cover;" />
           <div style="overflow:hidden;flex:1;">
-            <strong id="sidebar-office-name" style="display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Meu Escritório</strong>
+            <strong id="sidebar-office-name" style="display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Meu Escritorio</strong>
             <span id="sidebar-plan-tag" onclick="event.stopPropagation();openUpgradeModal();" style="font-size:10px;color:#FBBF24;font-weight:800;cursor:pointer;">GRATUITO</span>
           </div>
         </div>
         <div id="admin-menu-group" class="hidden" style="margin-bottom:12px;padding:8px;border-radius:11px;background:rgba(217,119,6,0.14);border:1px solid rgba(217,119,6,0.35);">
-          <span style="font-size:9px;font-weight:800;color:#FBBF24;letter-spacing:0.8px;padding-left:6px;">👑 GESTÃO SUPREMA (ADM)</span>
-          <div style="margin-top:4px;"><button id="nav-admin" onclick="switchMenuSection('admin')" class="nav-btn" style="color:#FDE68A;">🛡️ 3 Painéis ADM & Alertas</button></div>
+          <span style="font-size:9px;font-weight:800;color:#FBBF24;letter-spacing:0.8px;padding-left:6px;">GESTAO SUPREMA (ADM)</span>
+          <div style="margin-top:4px;"><button id="nav-admin" onclick="switchMenuSection('admin')" class="nav-btn" style="color:#FDE68A;">3 Paineis ADM & Alertas</button></div>
         </div>
-        <span style="font-size:9px;font-weight:800;color:#64748B;letter-spacing:0.8px;padding-left:10px;">OPERAÇÃO & ANÁLISE</span>
+        <span style="font-size:9px;font-weight:800;color:#64748B;letter-spacing:0.8px;padding-left:10px;">OPERACAO & ANALISE</span>
         <div style="margin-top:4px;margin-bottom:12px;">
-          <button id="nav-cockpit" onclick="switchMenuSection('cockpit')" class="nav-btn active">🧮 Precificador & Planilha</button>
-          <button id="nav-visao360" onclick="switchMenuSection('visao360')" class="nav-btn">📊 Visão 360° & Histórico</button>
-          <button id="nav-reforma" onclick="switchMenuSection('reforma')" class="nav-btn">📈 Reforma 2026–2033</button>
-          <button id="nav-calculadoras" onclick="switchMenuSection('calculadoras')" class="nav-btn">🔢 Calculadoras Fiscais</button>
+          <button id="nav-cockpit" onclick="switchMenuSection('cockpit')" class="nav-btn active">Precificador & Planilha</button>
+          <button id="nav-visao360" onclick="switchMenuSection('visao360')" class="nav-btn">Visao 360 & Historico</button>
+          <button id="nav-reforma" onclick="switchMenuSection('reforma')" class="nav-btn">Reforma 2026-2033</button>
+          <button id="nav-calculadoras" onclick="switchMenuSection('calculadoras')" class="nav-btn">Calculadoras Fiscais</button>
         </div>
         <span style="font-size:9px;font-weight:800;color:#64748B;letter-spacing:0.8px;padding-left:10px;">ARQUIVOS & CARTEIRA</span>
         <div style="margin-top:4px;">
-          <button type="button" onclick="openSaveAsModal()" class="nav-btn" style="color:#FDE68A;">💾 Salvar como / Importar</button>
-          <button id="nav-cofre" onclick="switchMenuSection('cofre')" class="nav-btn">📂 Arquivos Salvos</button>
-          <button id="nav-clientes" onclick="switchMenuSection('clientes')" class="nav-btn">🏢 Clientes (100+ Empresas)</button>
-          <button id="nav-pagamentos" onclick="switchMenuSection('pagamentos')" class="nav-btn">💳 Meios de Recebimento</button>
-          <button id="nav-escritorio" onclick="switchMenuSection('escritorio')" class="nav-btn">⚙️ Logo & Dados Escritório</button>
-          <button type="button" id="sidebar-install-btn" onclick="installPWA()" class="nav-btn hidden" style="color:#5EEAD4;">📲 Instalar Aplicativo</button>
+          <button type="button" onclick="openSaveAsModal()" class="nav-btn" style="color:#FDE68A;">Salvar como / Importar</button>
+          <button id="nav-cofre" onclick="switchMenuSection('cofre')" class="nav-btn">Arquivos Salvos</button>
+          <button id="nav-clientes" onclick="switchMenuSection('clientes')" class="nav-btn">Clientes (100+ Empresas)</button>
+          <button id="nav-pagamentos" onclick="switchMenuSection('pagamentos')" class="nav-btn">Meios de Recebimento</button>
+          <button id="nav-escritorio" onclick="switchMenuSection('escritorio')" class="nav-btn">Logo & Dados Escritorio</button>
+          <button type="button" id="sidebar-install-btn" onclick="installPWA()" class="nav-btn hidden" style="color:#5EEAD4;">Instalar Aplicativo</button>
         </div>
       </div>
       <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:12px;margin-top:12px;">
-        <button type="button" onclick="openUpgradeModal()" style="width:100%;padding:10px;border-radius:11px;border:none;font-size:11px;font-weight:800;margin-bottom:8px;" class="gold-card">👑 Assinar / Renovar</button>
+        <button type="button" onclick="openUpgradeModal()" style="width:100%;padding:10px;border-radius:11px;border:none;font-size:11px;font-weight:800;margin-bottom:8px;" class="gold-card">Assinar — R$ 43,70 (40% OFF)</button>
         <button type="button" onclick="logout()" style="width:100%;padding:9px;border-radius:10px;border:none;background:rgba(255,255,255,0.08);color:#94A3B8;font-size:11px;font-weight:700;">Sair</button>
       </div>
     </aside>
@@ -208,13 +207,13 @@
             <button type="button" onclick="toggleMobileNav()" class="mobile-only" style="padding:7px 11px;border-radius:10px;border:none;background:#0F172A;color:#FFF;font-weight:800;">☰</button>
             <div class="client-dropdown-wrap">
               <button type="button" id="client-dropdown-btn" onclick="toggleClientDropdown(event)" style="padding:6px 10px;border-radius:10px;border:1px solid #CBD5E1;background:#F8FAFC;font-size:11px;font-weight:800;color:#0F172A;display:flex;align-items:center;gap:4px;cursor:pointer;">
-                🏢 <span id="active-client-badge">Empresa Modelo</span> ▾
+                <span id="active-client-badge">Empresa Modelo</span> ▾
               </button>
               <div id="client-dropdown-menu" class="client-dropdown-menu hidden"></div>
             </div>
             <button type="button" id="topbar-plan-pill" onclick="openUpgradeModal()" title="Clique para renovar ou adicionar tempo" style="cursor:pointer;border:none;padding:5px 10px;border-radius:99px;font-size:10px;font-weight:800;background:#E2E8F0;color:#0F172A;">GRATUITO</button>
-            <button type="button" id="btn-sheet-toggle" onclick="toggleSheetForceMode()" class="mobile-only" style="padding:5px 10px;border-radius:9px;border:1px solid #CBD5E1;background:#FFF;font-size:10.5px;font-weight:800;color:#0F172A;cursor:pointer;">⛶ Modo Planilha</button>
-            <span class="autosave-pill" title="Sincronização automática ativa"><i id="autosave-dot" class="status-dot"></i><span id="autosave-text">Auto-Save</span></span>
+            <button type="button" id="btn-sheet-toggle" onclick="toggleSheetForceMode()" class="mobile-only" style="padding:5px 10px;border-radius:9px;border:1px solid #CBD5E1;background:#FFF;font-size:10.5px;font-weight:800;color:#0F172A;cursor:pointer;">Modo Planilha</button>
+            <span class="autosave-pill"><i id="autosave-dot" class="status-dot"></i><span id="autosave-text">Auto-Save</span></span>
           </div>
         </div>
         <div id="cockpit-subbar" class="cmd-row">
@@ -223,50 +222,59 @@
         </div>
       </header>
       <main id="view-container"></main>
-      <footer class="legal-footer"><a onclick="openLegalModal('termos')">Termos de Uso</a> • <a onclick="openLegalModal('privacidade')">Política de Privacidade (LGPD)</a> • <a onclick="openLegalModal('reembolso')">Assinatura & Reembolso</a> • <a onclick="openLegalModal('suporte')">Suporte Oficial</a></footer>
+      <footer class="legal-footer"><a onclick="openLegalModal('termos')">Termos de Uso</a> • <a onclick="openLegalModal('privacidade')">Politica de Privacidade (LGPD)</a> • <a onclick="openLegalModal('reembolso')">Assinatura & Reembolso</a> • <a onclick="openLegalModal('suporte')">Suporte Oficial</a></footer>
     </div>
   </section>
 
-  <datalist id="months-list"><option value="Todos (Ano Completo)"><option value="01 - Janeiro"><option value="02 - Fevereiro"><option value="03 - Março"><option value="04 - Abril"><option value="05 - Maio"><option value="06 - Junho"><option value="07 - Julho"><option value="08 - Agosto"><option value="09 - Setembro"><option value="10 - Outubro"><option value="11 - Novembro"><option value="12 - Dezembro"></datalist>
-  <datalist id="years-list"><option value="2006"><option value="2007"><option value="2008"><option value="2009"><option value="2010"><option value="2011"><option value="2012"><option value="2013"><option value="2014"><option value="2015"><option value="2016"><option value="2017"><option value="2018"><option value="2019"><option value="2020"><option value="2021"><option value="2022"><option value="2023"><option value="2024"><option value="2025"><option value="2026"><option value="2027"><option value="2028"><option value="2029"><option value="2030"><option value="2031"><option value="2032"><option value="2033"></datalist>
+  <datalist id="months-list"><option value="Todos (Ano Completo)"><option value="01 - Janeiro"><option value="02 - Fevereiro"><option value="03 - Marco"><option value="04 - Abril"><option value="05 - Maio"><option value="06 - Junho"><option value="07 - Julho"><option value="08 - Agosto"><option value="09 - Setembro"><option value="10 - Outubro"><option value="11 - Novembro"><option value="12 - Dezembro"></datalist>
+  <datalist id="years-list"><option value="2026"><option value="2027"><option value="2028"><option value="2029"><option value="2030"><option value="2031"><option value="2032"><option value="2033"></datalist>
+
   <div id="saveas-modal" class="hidden overlay-bg"><div class="modal-box">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;"><h3 style="font-size:16px;font-weight:800;">💾 Salvar como & Arquivos</h3><button type="button" onclick="closeSaveAsModal()" style="border:none;background:none;font-size:18px;">✕</button></div>
-    <button type="button" onclick="closeSaveAsModal();saveStudyToVault();" class="gold-card" style="width:100%;padding:12px;border-radius:12px;font-weight:800;font-size:12.5px;margin-bottom:12px;">💾 Salvar Estudo nos Arquivos Salvos (Ctrl+S)</button>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;"><h3 style="font-size:16px;font-weight:800;">Salvar como & Arquivos</h3><button type="button" onclick="closeSaveAsModal()" style="border:none;background:none;font-size:18px;">✕</button></div>
+    <button type="button" onclick="closeSaveAsModal();saveStudyToVault();" class="gold-card" style="width:100%;padding:12px;border-radius:12px;font-weight:800;font-size:12.5px;margin-bottom:12px;">Salvar Estudo nos Arquivos Salvos (Ctrl+S)</button>
     <p style="font-size:10px;font-weight:800;color:#64748B;text-transform:uppercase;margin-bottom:6px;">Importar Dados para a Planilha</p>
     <div class="grid-2" style="margin-bottom:12px;">
-      <label style="padding:11px;border-radius:11px;background:#EFF6FF;border:1px solid #BFDBFE;color:#1E40AF;font-size:12px;font-weight:700;text-align:center;cursor:pointer;">📥 Importar CSV<input type="file" id="csv-upload" accept=".csv,.txt" class="hidden" onchange="handleCSVUpload(event)" /></label>
-      <label style="padding:11px;border-radius:11px;background:#F0FDFA;border:1px solid #99F6E4;color:#0F766E;font-size:12px;font-weight:700;text-align:center;cursor:pointer;">📄 Importar XML NF-e<input type="file" id="xml-upload" accept=".xml" class="hidden" onchange="handleXMLUpload(event)" /></label>
+      <label style="padding:11px;border-radius:11px;background:#EFF6FF;border:1px solid #BFDBFE;color:#1E40AF;font-size:12px;font-weight:700;text-align:center;cursor:pointer;">Importar CSV<input type="file" id="csv-upload" accept=".csv,.txt" class="hidden" onchange="handleCSVUpload(event)" /></label>
+      <label style="padding:11px;border-radius:11px;background:#F0FDFA;border:1px solid #99F6E4;color:#0F766E;font-size:12px;font-weight:700;text-align:center;cursor:pointer;">Importar XML NF-e<input type="file" id="xml-upload" accept=".xml" class="hidden" onchange="handleXMLUpload(event)" /></label>
     </div>
     <p style="font-size:10px;font-weight:800;color:#64748B;text-transform:uppercase;margin-bottom:6px;">Exportar & Compartilhar</p>
     <div class="grid-2">
-      <button type="button" onclick="closeSaveAsModal();executeShare('pdf');" style="padding:11px;border-radius:11px;border:1px solid #CBD5E1;background:#F8FAFC;font-weight:700;font-size:12px;">🖨️ Laudo PDF</button>
-      <button type="button" onclick="closeSaveAsModal();executeShare('whatsapp');" style="padding:11px;border-radius:11px;border:1px solid #A7F3D0;background:#ECFDF5;color:#065F46;font-weight:700;font-size:12px;">💬 WhatsApp</button>
-      <button type="button" onclick="closeSaveAsModal();executeShare('csv');" style="padding:11px;border-radius:11px;border:1px solid #BFDBFE;background:#EFF6FF;color:#1E40AF;font-weight:700;font-size:12px;">📊 Baixar CSV</button>
-      <button type="button" onclick="closeSaveAsModal();executeShare('xml');" style="padding:11px;border-radius:11px;border:1px solid #DDD6FE;background:#F5F3FF;color:#5B21B6;font-weight:700;font-size:12px;">⚙️ Baixar XML</button>
+      <button type="button" onclick="closeSaveAsModal();executeShare('pdf');" style="padding:11px;border-radius:11px;border:1px solid #CBD5E1;background:#F8FAFC;font-weight:700;font-size:12px;">Laudo PDF</button>
+      <button type="button" onclick="closeSaveAsModal();executeShare('whatsapp');" style="padding:11px;border-radius:11px;border:1px solid #A7F3D0;background:#ECFDF5;color:#065F46;font-weight:700;font-size:12px;">WhatsApp</button>
+      <button type="button" onclick="closeSaveAsModal();executeShare('csv');" style="padding:11px;border-radius:11px;border:1px solid #BFDBFE;background:#EFF6FF;color:#1E40AF;font-weight:700;font-size:12px;">Baixar CSV</button>
+      <button type="button" onclick="closeSaveAsModal();executeShare('xml');" style="padding:11px;border-radius:11px;border:1px solid #DDD6FE;background:#F5F3FF;color:#5B21B6;font-weight:700;font-size:12px;">Baixar XML</button>
     </div>
   </div></div>
 
   <div id="share-modal" class="hidden overlay-bg"><div class="modal-box">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;"><h3 style="font-size:16px;font-weight:800;">Exportar & Compartilhar</h3><button type="button" onclick="closeShareModal()" style="border:none;background:none;font-size:18px;">✕</button></div>
     <div class="grid-2">
-      <button type="button" onclick="executeShare('whatsapp')" style="padding:13px;border-radius:12px;border:1px solid #A7F3D0;background:#ECFDF5;color:#065F46;font-weight:700;font-size:12px;">💬 WhatsApp</button>
-      <button type="button" onclick="executeShare('pdf')" style="padding:13px;border-radius:12px;border:1px solid #CBD5E1;background:#F8FAFC;font-weight:700;font-size:12px;">🖨️ Laudo PDF Timbrado</button>
-      <button type="button" onclick="executeShare('csv')" style="padding:13px;border-radius:12px;border:1px solid #BFDBFE;background:#EFF6FF;color:#1E40AF;font-weight:700;font-size:12px;">📊 Planilha CSV</button>
-      <button type="button" onclick="executeShare('xml')" style="padding:13px;border-radius:12px;border:1px solid #DDD6FE;background:#F5F3FF;color:#5B21B6;font-weight:700;font-size:12px;">⚙️ Arquivo XML</button>
-      <button type="button" onclick="executeShare('copy')" style="grid-column:span 2;padding:11px;border-radius:12px;border:1px solid #E2E8F0;background:#FFF;font-weight:700;font-size:12px;">📋 Copiar Parecer Técnico (E-mail)</button>
+      <button type="button" onclick="executeShare('whatsapp')" style="padding:13px;border-radius:12px;border:1px solid #A7F3D0;background:#ECFDF5;color:#065F46;font-weight:700;font-size:12px;">WhatsApp</button>
+      <button type="button" onclick="executeShare('pdf')" style="padding:13px;border-radius:12px;border:1px solid #CBD5E1;background:#F8FAFC;font-weight:700;font-size:12px;">Laudo PDF Timbrado</button>
+      <button type="button" onclick="executeShare('csv')" style="padding:13px;border-radius:12px;border:1px solid #BFDBFE;background:#EFF6FF;color:#1E40AF;font-weight:700;font-size:12px;">Planilha CSV</button>
+      <button type="button" onclick="executeShare('xml')" style="padding:13px;border-radius:12px;border:1px solid #DDD6FE;background:#F5F3FF;color:#5B21B6;font-weight:700;font-size:12px;">Arquivo XML</button>
+      <button type="button" onclick="executeShare('copy')" style="grid-column:span 2;padding:11px;border-radius:12px;border:1px solid #E2E8F0;background:#FFF;font-weight:700;font-size:12px;">Copiar Parecer Tecnico (E-mail)</button>
     </div>
   </div></div>
 
   <div id="upgrade-modal" class="hidden overlay-bg"><div class="modal-box" style="text-align:center;">
-    <span class="gold-card" style="display:inline-block;padding:4px 12px;border-radius:99px;font-size:11px;font-weight:800;margin-bottom:10px;">RENOVAÇÃO & PLANO PREMIUM</span>
-    <h3 id="upgrade-modal-title" style="font-size:18px;font-weight:800;margin-bottom:6px;">Assinar ou Adicionar Tempo Premium</h3>
-    <p id="upgrade-modal-desc" style="font-size:12px;color:#64748B;margin-bottom:14px;">Carteira ilimitada, Simples Híbrido, Presumido, Lucro Real, Reforma 2026–2033 e Laudo PDF com sua Logomarca.</p>
+    <div style="display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;">
+      <span class="gold-card" style="padding:4px 12px;border-radius:99px;font-size:11px;font-weight:800;">OFERTA DE LANCAMENTO</span>
+      <span style="padding:4px 10px;border-radius:99px;font-size:11px;font-weight:800;background:#DCFCE7;color:#166534;">40% OFF</span>
+    </div>
+    <h3 id="upgrade-modal-title" style="font-size:19px;font-weight:800;margin-bottom:4px;">Plano Premium Ilimitado</h3>
+    <div style="margin:8px 0 12px;">
+      <span style="font-size:12px;color:#94A3B8;text-decoration:line-through;margin-right:6px;">De R$ 72,90</span>
+      <strong style="font-size:26px;font-weight:800;color:#0F172A;">R$ 43,70</strong>
+      <span style="font-size:12px;color:#64748B;">/mes</span>
+    </div>
+    <p id="upgrade-modal-desc" style="font-size:12px;color:#64748B;margin-bottom:14px;">Carteira 100+ empresas, Simples Hibrido, Presumido, Lucro Real, Reforma 2026-2033 e Laudo PDF com sua Logomarca.</p>
     <div id="upgrade-actions-box">
-      <button type="button" onclick="activatePlanDemo('premium_recorrente', 0)" class="gold-card" style="width:100%;padding:12px;border-radius:12px;font-weight:800;font-size:13px;margin-bottom:8px;">💳 Cartão Recorrente (PREMIUM)</button>
+      <button type="button" onclick="activatePlanDemo('premium_recorrente', 0)" class="gold-card" style="width:100%;padding:12px;border-radius:12px;font-weight:800;font-size:13px;margin-bottom:8px;">Cartao Recorrente — R$ 43,70/mes</button>
       <div class="grid-3" style="margin-bottom:10px;">
-        <button type="button" onclick="activatePlanDemo('premium_avulso', 30)" style="padding:10px 6px;border-radius:11px;border:1px solid #CBD5E1;background:#F8FAFC;font-weight:800;font-size:11px;">💠 PIX +30d</button>
-        <button type="button" onclick="activatePlanDemo('premium_avulso', 180)" style="padding:10px 6px;border-radius:11px;border:1px solid #CBD5E1;background:#F8FAFC;font-weight:800;font-size:11px;">💠 PIX +180d</button>
-        <button type="button" onclick="activatePlanDemo('premium_avulso', 365)" style="padding:10px 6px;border-radius:11px;border:1px solid #CBD5E1;background:#F8FAFC;font-weight:800;font-size:11px;">💠 PIX +365d</button>
+        <button type="button" onclick="activatePlanDemo('premium_avulso', 30)" style="padding:10px 6px;border-radius:11px;border:1px solid #CBD5E1;background:#F8FAFC;font-weight:800;font-size:11px;">PIX +30d<br><span style="color:#0D9488;">R$ 43,70</span></button>
+        <button type="button" onclick="activatePlanDemo('premium_avulso', 180)" style="padding:10px 6px;border-radius:11px;border:1px solid #CBD5E1;background:#F8FAFC;font-weight:800;font-size:11px;">PIX +180d<br><span style="color:#0D9488;">R$ 235,00</span></button>
+        <button type="button" onclick="activatePlanDemo('premium_avulso', 365)" style="padding:10px 6px;border-radius:11px;border:1px solid #CBD5E1;background:#F8FAFC;font-weight:800;font-size:11px;">PIX +365d<br><span style="color:#0D9488;">R$ 419,00</span></button>
       </div>
     </div>
     <button type="button" onclick="closeUpgradeModal()" style="border:none;background:none;font-size:12px;color:#64748B;">Fechar</button>
@@ -277,13 +285,6 @@
     <div id="legal-modal-body" style="font-size:12px;color:#334155;line-height:1.6;"></div>
   </div></div>
 
-   <script>
-    window.addEventListener('error', function(e) {
-      alert('ARQUIVO: ' + e.filename + '\nERRO: ' + e.message + '\nLINHA: ' + e.lineno);
-    });
-  </script>
-
-  <script src="https://jsdelivr.net"></script>
-  <script src="precifica-core.js?v=2026_v12"></script>
+  <script src="precifica-core.js?v=2026_r1"></script>
 </body>
 </html>
