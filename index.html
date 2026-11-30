@@ -297,12 +297,20 @@
         <h3 id="legal-modal-title" style="font-size:16px;font-weight:800;">Termos</h3>
         <button type="button" onclick="closeLegalModal()" style="border:none;background:none;font-size:18px;">✕</button>
       </div>
-      <div id="legal-modal-body" style="font-size:12px;color:#334155;line-height:1.6;"></div>
+            <div id="legal-modal-body" style="font-size:12px;color:#334155;line-height:1.6;"></div>
     </div>
   </div>
 
-  <script src="tax-engine.js"></script>
-  <script src="charts-ui.js"></script>
-  <script src="app.js"></script>
+  <script>
+    window.onerror = function(msg, url, line) {
+      alert('DIAGNÓSTICO PRECIFICA:\nErro: ' + msg + '\nLinha: ' + line);
+    };
+  </script>
+  <script src="precifica-core.js?v=2026_debug1"></script>
+  <script>
+    if (typeof enterDemo === 'undefined') {
+      alert('AVISO: O arquivo precifica-core.js não foi carregado! Verifique o nome exato do arquivo no GitHub.');
+    }
+  </script>
 </body>
 </html>
