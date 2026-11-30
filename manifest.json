@@ -1,0 +1,18 @@
+{
+  "name": "PRECIFICA | Inteligência Tributária",
+  "short_name": "PRECIFICA",
+  "description": "Sistema Operacional Tributário, Formação de Preço e Reforma 2026–2033",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0F172A",
+  "theme_color": "#0F172A",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "https://flaticon.com",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
