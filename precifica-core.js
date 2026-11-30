@@ -847,6 +847,15 @@ function handleSheetEnter(e, id, isLast) {
     }
   }
 }
+function handleSearchInput(val) {
+  AppState.searchQuery = val;
+  renderCurrentSection();
+  const inp = document.getElementById('cockpit-search-inp');
+  if (inp) {
+    inp.focus();
+    inp.setSelectionRange(val.length, val.length);
+  }
+}
 
 function buildCockpitHTML() {
   const client = getClient(), tab = getTab();
