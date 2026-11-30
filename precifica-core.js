@@ -545,6 +545,8 @@ function addNewClient() {
   if (!name) return;
   const nc = defaultClient(); nc.name = name; nc.cnpj = cnpj; AppState.clients.push(nc); AppState.activeClientId = nc.id; persistState(); switchMenuSection('cockpit');
 }
+  return `<div class="panel-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><strong style="font-size:14px;">🏢 CARTEIRA MULTI-EMPRESAS (${AppState.clients.length})</strong><button type="button" onclick="switchMenuSection('cockpit')" style="padding:6px 11px;border-radius:9px;border:1px solid #CBD5E1;background:#F8FAFC;font-size:11px;font-weight:800;cursor:pointer;">← Voltar à Operação</button></div><div class="grid-3" style="margin-bottom:10px;"><input type="text" id="new-cli-name" placeholder="Razão Social" /><input type="text" id="new-cli-cnpj" placeholder="CNPJ" /><button type="button" onclick="addNewClient()" class="gold-card" style="border-radius:9px;font-weight:800;font-size:12px;margin-bottom:4px;">+ Cadastrar</button></div>${list}</div>`;
+
 function selectClient(id) { AppState.activeClientId = id; document.getElementById('client-dropdown-menu')?.classList.add('hidden'); persistState(); switchMenuSection('cockpit'); }
 
 function buildPagamentosHTML() {
