@@ -545,7 +545,8 @@ function addNewClient() {
   if (!name) return;
   const nc = defaultClient(); nc.name = name; nc.cnpj = cnpj; AppState.clients.push(nc); AppState.activeClientId = nc.id; persistState(); switchMenuSection('cockpit');
 }
-function selectClient(id) { AppState.activeClientId = id; document.getElementById('client-dropdown-menu')?.classList.add('hidden'); persistState(); renderCurrentSection(); }
+function selectClient(id) { AppState.activeClientId = id; document.getElementById('client-dropdown-menu')?.classList.add('hidden'); persistState(); switchMenuSection('cockpit'); }
+
 function buildPagamentosHTML() {
   const client = getClient(), rows = client.payments.map((p, idx) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border-bottom:1px solid #F1F5F9;"><div><strong style="font-size:13px;display:block;">${p.name}</strong><span style="font-size:11px;color:#64748B;">Taxa: </span><input type="number" step="0.1" value="${p.fee}" onchange="updatePayFee(${idx}, parseFloat(this.value)||0)" style="width:70px;display:inline-block;padding:4px;margin:0;" /> %</div><label class="switch"><input type="checkbox" ${p.active?'checked':''} onchange="togglePayActive(${idx}, this.checked)"><span class="slider"></span></label></div>`).join('');
   return `<div class="panel-box"><strong style="font-size:14px;display:block;margin-bottom:8px;">💳 MEIOS DE RECEBIMENTO (${client.name})</strong>${rows}</div>`;
