@@ -198,6 +198,7 @@ function selectRegime(regime) {
   AppState.section = 'cockpit';
   openWorkspaceDirect();
 }
+
 function toggleMobileNav() {
   document.getElementById('sidebar-nav').classList.toggle('open');
   document.getElementById('mobile-nav-overlay').classList.toggle('hidden');
