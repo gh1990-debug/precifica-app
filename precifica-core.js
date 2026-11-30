@@ -32,7 +32,7 @@ const CloudDB = {
     const rows = await res.json();
     return (rows && rows.length > 0) ? rows.at(0).state_json : null;
   },
-  async saveWorkspace(email, token, stateObj) {
+    async saveWorkspace(email, token, stateObj) {
     if (!token || !email) return;
     await fetch(SUPABASE_URL + '/rest/v1/precifica_workspaces?on_conflict=user_email', {
       method: 'POST',
@@ -41,7 +41,12 @@ const CloudDB = {
         'Authorization': 'Bearer ' + token,
         'Content-Type': 'application/json',
         'Prefer': 'resolution=merge-duplicates'
-        async listAllUsers(token) {
+      },
+      body: JSON.stringify({ user_email: email, state_json: stateObj, updated_at: new Date().toISOString() })
+    });
+  },
+  async listAllUsers(token) {
+
     if (!token) return [];
     const res = await fetch(SUPABASE_URL + '/rest/v1/precifica_workspaces?select=user_email,state_json,updated_at&order=updated_at.desc', {
       headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + token }
@@ -719,7 +724,7 @@ function toggleMobileNav() {
   document.getElementById('mobile-nav-overlay').classList.toggle('hidden');
 }
 
-function switchMenuSection(sec) {
+async function switchMenuSection(sec) {
   AppState.section = sec;
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('nav-' + sec)?.classList.add('active');
@@ -727,6 +732,22 @@ function switchMenuSection(sec) {
   if (window.innerWidth < 1024) {
     document.getElementById('sidebar-nav').classList.remove('open');
     document.getElementById('mobile-nav-overlay').classList.add('hidden');
+  }
+  if (sec === 'admin' && AppState.isAdmin && AppState.accessToken) {
+    const cloudRows = await CloudDB.listAllUsers(AppState.accessToken);
+    if (cloudRows && cloudRows.length > 0) {
+      AppState.adminConfig.subscribers = cloudRows.map((r, idx) => {
+        const st = r.state_json || {};
+        return {
+          id: 'cloud_' + idx,
+          name: (st.office && st.office.name) ? st.office.name : r.user_email.split('@').at(0),
+          email: r.user_email,
+          planMode: st.planMode || 'free',
+          expiresAt: st.expiresAt || null,
+          rawState: st
+        };
+      });
+    }
   }
   renderCurrentSection();
 }
