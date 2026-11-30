@@ -1284,14 +1284,20 @@ function runQuickCalcs() {
 function buildClientesHTML() {
   const list = AppState.clients.map(c => {
     const active = c.id === AppState.activeClientId;
+    const delBtn = AppState.clients.length > 1
+      ? `<button type="button" onclick="deleteClient('${c.id}')" style="padding:7px 10px;border-radius:9px;border:none;background:#FEE2E2;color:#DC2626;font-size:11px;font-weight:700;">X</button>`
+      : '';
     return `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:12px;border:1px solid ${active ? '#D97706' : '#E2E8F0'};background:${active ? '#FFFBEB' : '#FFF'};margin-bottom:8px;">
       <div>
         <strong style="font-size:13px;">${c.name}</strong>
         <span style="display:block;font-size:11px;color:#64748B;">CNPJ: ${c.cnpj || '-'} • UF: ${c.uf}</span>
       </div>
-      <button type="button" onclick="selectClient('${c.id}')" style="padding:7px 12px;border-radius:9px;border:none;background:#0F172A;color:#FFF;font-size:11px;font-weight:700;">
-        ${active ? 'Ativo ✓' : 'Abrir'}
-      </button>
+      <div style="display:flex;gap:6px;">
+        <button type="button" onclick="selectClient('${c.id}')" style="padding:7px 12px;border-radius:9px;border:none;background:#0F172A;color:#FFF;font-size:11px;font-weight:700;">
+          ${active ? 'Ativo ✓' : 'Abrir'}
+        </button>
+        ${delBtn}
+      </div>
     </div>`;
   }).join('');
 
@@ -1329,6 +1335,19 @@ function selectClient(id) {
   persistState();
   switchMenuSection('cockpit');
 }
+
+function deleteClient(id) {
+  if (AppState.clients.length <= 1) { alert('Mantenha pelo menos 1 empresa cadastrada.'); return; }
+  const target = AppState.clients.find(c => c.id === id);
+  if (!target || !confirm('Excluir a empresa "' + target.name + '" e todos os seus estudos?')) return;
+  AppState.clients = AppState.clients.filter(c => c.id !== id);
+  if (AppState.activeClientId === id) {
+    AppState.activeClientId = AppState.clients.at(0).id;
+  }
+  persistState();
+  renderCurrentSection();
+}
+
 function buildPagamentosHTML() {
   const client = getClient();
   const rows = client.payments.map((p, idx) => `
