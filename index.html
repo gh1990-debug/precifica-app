@@ -6,14 +6,12 @@
   <title>PRECIFICA | Sistema Operacional Tributário & Precificação</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0F172A" />
-  
   <link href="https://googleapis.com" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, sans-serif; font-variant-numeric: tabular-nums; }
     body { background: #E9EEF4; color: #0F172A; min-height: 100vh; -webkit-font-smoothing: antialiased; }
     .hidden { display: none !important; }
 
-    /* LOGIN & REGIMES */
     #login-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
     #login-screen > div { background: #FFF; width: 100%; max-width: 420px; padding: 38px 30px; border-radius: 28px; box-shadow: 0 25px 50px -12px rgba(15,23,42,0.14); text-align: center; }
     #login-screen h1 { font-size: 30px; font-weight: 800; letter-spacing: -1px; margin: 10px 0 6px; }
@@ -36,7 +34,6 @@
     .tone-4 { background: linear-gradient(135deg, #0F172A, #020617); color: #FFF; }
     .pro-lock { position: absolute; top: 12px; right: 14px; background: #F59E0B; color: #0F172A; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 99px; }
 
-    /* ARQUITETURA DUAL: DESKTOP TERMINAL vs MOBILE APP */
     #app-shell { display: flex; min-height: 100vh; }
     #sidebar-nav { width: 260px; background: #0F172A; color: #F8FAFC; display: flex; flex-direction: column; justify-content: space-between; padding: 18px 14px; position: fixed; top: 0; left: 0; bottom: 0; z-index: 50; transition: transform 0.25s ease; overflow-y: auto; }
     @media (max-width: 1023px) {
@@ -53,28 +50,22 @@
     .nav-btn:hover { background: rgba(255,255,255,0.08); color: #FFF; }
     .nav-btn.active { background: linear-gradient(135deg, #B45309, #D97706); color: #FFF; font-weight: 800; }
 
-    #top-command-bar { background: #FFF; padding: 10px 16px; border-bottom: 1px solid #CBD5E1; position: sticky; top: 0; z-index: 25; shrink: 0; }
+    #top-command-bar { background: #FFF; padding: 10px 16px; border-bottom: 1px solid #CBD5E1; position: sticky; top: 0; z-index: 25; }
     .cmd-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     #tabs-container { display: flex; gap: 6px; overflow-x: auto; flex: 1; padding: 2px 0; }
     #tabs-container > div { padding: 6px 12px; border-radius: 9px; font-size: 11px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 
-    /* COCKPIT DESKTOP 3 COLUNAS COM ROLAGEM INDEPENDENTE */
     @media (max-width: 1023px) { #view-container { padding: 12px 12px 86px; } }
     .cockpit-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
     @media (min-width: 1024px) {
       .cockpit-grid { grid-template-columns: 280px 1.45fr 360px; height: 100%; overflow: hidden; }
       .cockpit-grid.wide-expanded { grid-template-columns: 1fr 370px !important; }
       .cockpit-col { height: 100%; overflow-y: auto; padding-right: 4px; }
-      .cockpit-col::-webkit-scrollbar { width: 5px; }
-      .cockpit-col::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 99px; }
     }
     .wide-expanded .col-params { display: none !important; }
 
-    /* LINHA HORIZONTAL DE INSUMOS EXCLUSIVA PARA DESKTOP */
     .desktop-item-row { display: grid; grid-template-columns: 1.5fr 0.85fr 0.85fr 0.95fr 0.65fr 0.65fr 0.85fr auto; gap: 6px; align-items: center; padding: 8px 10px; border-radius: 12px; border: 1px solid #CBD5E1; background: #FFF; margin-bottom: 6px; }
-    @media (max-width: 1023px) {
-      .desktop-item-row { grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px; }
-    }
+    @media (max-width: 1023px) { .desktop-item-row { grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px; } }
 
     .panel-box { background: #FFF; padding: 16px; border-radius: 18px; border: 1px solid #CBD5E1; margin-bottom: 12px; box-shadow: 0 3px 10px rgba(15,23,42,0.03); }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -173,7 +164,7 @@
         <span style="font-size:9px;font-weight:800;color:#64748B;letter-spacing:0.8px;padding-left:10px;">OPERAÇÃO & ANÁLISE</span>
         <div style="margin-top:6px;margin-bottom:14px;">
           <button id="nav-cockpit" onclick="switchMenuSection('cockpit')" class="nav-btn active">🧮 Precificador & Cockpit</button>
-          <button id="nav-visao360" onclick="switchMenuSection('visao360')" class="nav-btn">📊 Visão 360° & 2 Anos</button>
+          <button id="nav-visao360" onclick="switchMenuSection('visao360')" class="nav-btn">📊 Visão 360° & Histórico</button>
           <button id="nav-reforma" onclick="switchMenuSection('reforma')" class="nav-btn">📈 Reforma 2026–2033</button>
           <button id="nav-calculadoras" onclick="switchMenuSection('calculadoras')" class="nav-btn">🔢 Calculadoras Fiscais</button>
         </div>
@@ -202,9 +193,13 @@
             </button>
           </div>
 
-          <div style="display:flex;align-items:center;gap:6px;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span id="autosave-status" style="font-size:10px;font-weight:700;color:#0D9488;">● Auto-Save</span>
             <button onclick="saveStudyToVault()" style="padding:6px 10px;border-radius:9px;border:none;background:#FEF3C7;color:#92400E;font-size:11px;font-weight:800;">💾 Salvar</button>
+            <label style="padding:6px 10px;border-radius:9px;background:#EFF6FF;border:1px solid #BFDBFE;color:#1E40AF;font-size:11px;font-weight:700;cursor:pointer;">
+              📥 Planilha CSV
+              <input type="file" id="csv-upload" accept=".csv,.txt" class="hidden" onchange="handleCSVUpload(event)" />
+            </label>
             <label style="padding:6px 10px;border-radius:9px;background:#F0FDFA;border:1px solid #99F6E4;color:#0F766E;font-size:11px;font-weight:700;cursor:pointer;">
               📄 XML NF-e
               <input type="file" id="xml-upload" accept=".xml" class="hidden" onchange="handleXMLUpload(event)" />
@@ -222,6 +217,23 @@
       <main id="view-container"></main>
     </div>
   </section>
+
+  <!-- GAVETAS HÍBRIDAS (DIGITÁVEL + ROLÁVEL) DE MESES E ANOS (2006 A 2033) -->
+  <datalist id="months-list">
+    <option value="Todos (Ano Completo)">
+    <option value="01 - Janeiro"><option value="02 - Fevereiro"><option value="03 - Março">
+    <option value="04 - Abril"><option value="05 - Maio"><option value="06 - Junho">
+    <option value="07 - Julho"><option value="08 - Agosto"><option value="09 - Setembro">
+    <option value="10 - Outubro"><option value="11 - Novembro"><option value="12 - Dezembro">
+  </datalist>
+  <datalist id="years-list">
+    <option value="2006"><option value="2007"><option value="2008"><option value="2009"><option value="2010">
+    <option value="2011"><option value="2012"><option value="2013"><option value="2014"><option value="2015">
+    <option value="2016"><option value="2017"><option value="2018"><option value="2019"><option value="2020">
+    <option value="2021"><option value="2022"><option value="2023"><option value="2024"><option value="2025">
+    <option value="2026"><option value="2027"><option value="2028"><option value="2029"><option value="2030">
+    <option value="2031"><option value="2032"><option value="2033">
+  </datalist>
 
   <div id="share-modal" class="hidden overlay-bg">
     <div class="modal-box">
