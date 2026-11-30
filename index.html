@@ -277,11 +277,12 @@
     <div id="legal-modal-body" style="font-size:12px;color:#334155;line-height:1.6;"></div>
   </div></div>
 
-  <script>
-    window.onerror = function(msg, url, line) {
-      alert('ERRO PRECIFICA:\n' + msg + '\nLinha: ' + line);
-    };
+   <script>
+    window.addEventListener('error', function(e) {
+      alert('ARQUIVO: ' + e.filename + '\nERRO: ' + e.message + '\nLINHA: ' + e.lineno);
+    });
   </script>
+
   <script src="https://jsdelivr.net"></script>
   <script src="precifica-core.js?v=2026_v7"></script>
 </body>
