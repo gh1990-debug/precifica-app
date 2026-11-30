@@ -938,10 +938,11 @@ function buildCockpitHTML() {
   </div>`;
   const searchBar = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
     <div style="flex:1;min-width:190px;">
-      <input type="text" value="${AppState.searchQuery}" oninput="AppState.searchQuery=this.value;renderCurrentSection();" placeholder="Buscar insumo por nome ou NCM..." style="background:#FFF;" />
+      <input id="cockpit-search-inp" type="text" value="${AppState.searchQuery}" oninput="handleSearchInput(this.value)" placeholder="Buscar insumo por nome ou NCM..." style="background:#FFF;" />
     </div>
     <span style="font-size:11px;font-weight:800;color:#0D9488;">${filtered.length} itens • Custo Liq: ${fmtBRL(calc.totalNetCost)}</span>
   </div>`;
+
 
   const desktopRows = filtered.map((it, idx) => `
     <tr class="${it.isExempt ? 'neutral-row' : ''}">
