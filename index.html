@@ -284,6 +284,19 @@
   </script>
 
   <script src="https://jsdelivr.net"></script>
-  <script src="precifica-core.js?v=2026_v7"></script>
+  <script src="precifica-core.js?v=2026_v9"></script>
+  <script>
+    if (typeof setAuthMode === 'undefined') {
+      fetch('precifica-core.js?v=2026_v9', { cache: 'no-store' })
+        .then(r => r.text())
+        .then(code => {
+          try {
+            new Function(code);
+          } catch (err) {
+            alert('ERRO DE SINTAXE:\n' + err.message + '\n\nTamanho: ' + code.length + ' letras');
+          }
+        });
+    }
+  </script>
 </body>
 </html>
