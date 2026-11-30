@@ -1,0 +1,95 @@
+@import url('https://googleapis.com');
+
+:root {
+  --bg-soft: #F8FAFC;
+  --card-bg: #FFFFFF;
+  --text-main: #0F172A;
+  --text-muted: #64748B;
+  --gold-gradient: linear-gradient(135deg, #D97706 0%, #F59E0B 45%, #B45309 100%);
+  --gold-soft: #FFFBEB;
+  --cost-cyan: #0D9488;
+  --cost-bg: #F0FDFA;
+  --loss-red: #DC2626;
+  --loss-bg: #FEF2F2;
+  --neutral-gray: #64748B;
+  --neutral-bg: #F1F5F9;
+}
+
+* {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background-color: var(--bg-soft);
+  color: var(--text-main);
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+}
+
+/* Degradê Tom sobre Tom - Azul Petróleo / Ardósia (Do mais simples ao mais complexo) */
+.regime-btn {
+  transition: all 0.22s cubic-bezier(0.25, 0.8, 0.25, 1);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.regime-btn:active {
+  transform: scale(0.97);
+}
+.regime-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+}
+
+.tone-1 { background: linear-gradient(135deg, #E2E8F0 0%, #CBD5E1 100%); color: #0F172A; }
+.tone-2 { background: linear-gradient(135deg, #94A3B8 0%, #64748B 100%); color: #FFFFFF; }
+.tone-3 { background: linear-gradient(135deg, #334155 0%, #1E293B 100%); color: #FFFFFF; }
+.tone-4 { background: linear-gradient(135deg, #0F172A 0%, #020617 100%); color: #FFFFFF; border: 1px solid #334155; }
+
+/* Cores Semânticas Financeiras */
+.gold-card {
+  background: var(--gold-gradient);
+  color: #FFFFFF;
+  box-shadow: 0 12px 28px rgba(217, 119, 6, 0.25);
+}
+
+.gold-text {
+  background: var(--gold-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.loss-card {
+  background: linear-gradient(135deg, #DC2626 0%, #991B1B 100%);
+  color: #FFFFFF;
+  box-shadow: 0 12px 28px rgba(220, 38, 38, 0.25);
+}
+
+.cost-badge {
+  background-color: var(--cost-bg);
+  color: var(--cost-cyan);
+  border: 1px solid #CCFBF1;
+}
+
+.neutral-slot {
+  background-color: var(--neutral-bg) !important;
+  border-color: #CBD5E1 !important;
+  opacity: 0.88;
+}
+
+/* Barra de Abas Limpa */
+.tabs-scroll::-webkit-scrollbar {
+  height: 4px;
+}
+.tabs-scroll::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 99px;
+}
+
+/* Impressão Profissional (PDF Limpo) */
+@media print {
+  .no-print { display: none !important; }
+  body { background: #FFFFFF; }
+  .print-area { box-shadow: none !important; border: 1px solid #E2E8F0; }
+}
