@@ -1,7 +1,7 @@
 const STORAGE_KEY = 'precifica_os_v2026_v7';
 const ADMIN_EMAILS = Array.of('gustavo369pereira@gmail.com');
-const SUPABASE_URL = '';
-const SUPABASE_ANON_KEY = '';
+const SUPABASE_URL = 'https://zhokhxdzrvcbsojgasdd.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_0PGrfWaYIzTeqDgEay8EtQ_f_UUe901';
 let supabaseClient = (typeof window.supabase !== 'undefined' && SUPABASE_URL && SUPABASE_ANON_KEY) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
 const TaxEngine = {
