@@ -1073,12 +1073,17 @@ function adminToggleSales(e) {
   renderCurrentSection();
 }
 
-function adminGrantDays(subId, d) {
+async function adminGrantDays(subId, d) {
   const s = AppState.adminConfig.subscribers.find(x => x.id === subId);
   if (!s) return;
   const b = (s.expiresAt && s.expiresAt > Date.now()) ? s.expiresAt : Date.now();
   s.planMode = 'premium_avulso';
   s.expiresAt = b + (d * 86400000);
+  if (s.rawState) {
+    s.rawState.planMode = 'premium_avulso';
+    s.rawState.expiresAt = s.expiresAt;
+    await CloudDB.updateUserPlanCloud(s.email, AppState.accessToken, s.rawState);
+  }
   if (s.email.toLowerCase() === AppState.userEmail) {
     AppState.planMode = 'premium_avulso';
     AppState.expiresAt = s.expiresAt;
@@ -1087,15 +1092,21 @@ function adminGrantDays(subId, d) {
   renderCurrentSection();
 }
 
-function adminRevokeAccess(subId) {
+async function adminRevokeAccess(subId) {
   const s = AppState.adminConfig.subscribers.find(x => x.id === subId);
   if (s) {
     s.planMode = 'free';
     s.expiresAt = null;
+    if (s.rawState) {
+      s.rawState.planMode = 'free';
+      s.rawState.expiresAt = null;
+      await CloudDB.updateUserPlanCloud(s.email, AppState.accessToken, s.rawState);
+    }
     persistState();
     renderCurrentSection();
   }
 }
+
 
 function buildAdminHTML() {
   const cfg = AppState.adminConfig;
