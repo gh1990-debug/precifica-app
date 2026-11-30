@@ -220,7 +220,7 @@ const v = parseFloat((cols.at(2) || '').replace(/[R$\s.]/g, '').replace(',', '.'
 if (!isNaN(v)) {
 out.push({
 id: Date.now() + Math.random(),
-name: (cols.at(0) || Item #${idx + 1}).substring(0, 30),
+name: (cols.at(0) || `Item #${idx + 1}`).substring(0, 30),
 ncm: cols.at(1) || '',
 value: v,
 supplierRegime: 'simples',
@@ -1322,176 +1322,199 @@ function buildCofreHTML() {
         <button type="button" onclick="restoreFromVault(${i})" style="padding:7px 12px;border-radius:9px;border:none;background:#0F172A;color:#FFF;font-size:11px;font-weight:700;">Abrir</button>
         <button type="button" onclick="deleteFromVault(${i})" style="padding:7px 10px;border-radius:9px;border:none;background:#FEE2E2;color:#DC2626;font-size:11px;font-weight:700;">X</button>
       </div>
+    </div>`).join('') || '<p style="font-size:12px;color:#64748B;">Nenhum arquivo salvo ainda. Abra o menu -> "Salvar como" para guardar um estudo.</p>';
+  return `<div class="panel-box"><strong style="font-size:14px;display:block;margin-bottom:10px;">ARQUIVOS SALVOS (${client.name})</strong>${list}</div>`;
+}
 
-).join('') || '<p style="font-size:12px;color:#64748B;">Nenhum arquivo salvo ainda. Abra o menu -> "Salvar como" para guardar um estudo.</p>'; return ARQUIVOS SALVOS (${})${list}`;
-}
 function saveStudyToVault() {
-const client = getClient();
-const label = prompt('Nome do arquivo para salvar:', ${getTab().title} - ${new Date().toLocaleDateString('pt-BR')});
-if (!label) return;
-client.vault.unshift({ label, date: new Date().toLocaleString('pt-BR'), snapshot: JSON.parse(JSON.stringify(client.tabs)) });
-persistState();
-alert('Arquivo salvo com sucesso!');
+  const client = getClient();
+  const label = prompt('Nome do arquivo para salvar:', `${getTab().title} - ${new Date().toLocaleDateString('pt-BR')}`);
+  if (!label) return;
+  client.vault.unshift({ label, date: new Date().toLocaleString('pt-BR'), snapshot: JSON.parse(JSON.stringify(client.tabs)) });
+  persistState();
+  alert('Arquivo salvo com sucesso!');
 }
+
 function restoreFromVault(idx) {
-const client = getClient();
-const item = (idx);
-if (!item) return;
-client.tabs = JSON.parse(JSON.stringify(item.snapshot));
-client.activeTabId = (0).id;
-persistState();
-switchMenuSection('cockpit');
+  const client = getClient();
+  const item = client.vault.at(idx);
+  if (!item) return;
+  client.tabs = JSON.parse(JSON.stringify(item.snapshot));
+  client.activeTabId = client.tabs.at(0).id;
+  persistState();
+  switchMenuSection('cockpit');
 }
+
 function deleteFromVault(idx) {
-const client = getClient();
-client.vault.splice(idx, 1);
-persistState();
-renderCurrentSection();
+  const client = getClient();
+  client.vault.splice(idx, 1);
+  persistState();
+  renderCurrentSection();
 }
+
 function buildEscritorioHTML() {
-const o = ;
-return `
-IDENTIDADE DO ESCRITORIO
-Nome
-CRC
-Telefone
-Logomarca
-`;
+  const o = AppState.office;
+  return `<div class="panel-box" style="max-width:540px;">
+    <strong style="font-size:14px;display:block;margin-bottom:12px;">IDENTIDADE DO ESCRITORIO</strong>
+    <label class="field-lbl">Nome</label>
+    <input type="text" value="${o.name}" oninput="AppState.office.name=this.value;persistState();syncHeaderUI();" />
+    <div class="grid-2">
+      <div><label class="field-lbl">CRC</label><input type="text" value="${o.crc}" oninput="AppState.office.crc=this.value;persistState();" /></div>
+      <div><label class="field-lbl">Telefone</label><input type="text" value="${o.phone}" oninput="AppState.office.phone=this.value;persistState();" /></div>
+    </div>
+    <label class="field-lbl">Logomarca</label>
+    <input type="file" accept="image/*" onchange="handleLogoUpload(event)" />
+  </div>`;
 }
+
 function handleLogoUpload(e) {
-const file = e.target.files?.item(0);
-if (!file) return;
-const r = new FileReader();
-r.onload = (ev) => { AppState.office.logoDataUrl = ev.target.result; persistState(); renderCurrentSection(); };
-r.readAsDataURL(file);
+  const file = e.target.files?.item(0);
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = (ev) => { AppState.office.logoDataUrl = ev.target.result; persistState(); renderCurrentSection(); };
+  r.readAsDataURL(file);
 }
+
 function handleXMLUpload(event) {
-const file = event.target.files?.item(0);
-if (!file) return;
-const r = new FileReader();
-r.onload = (e) => {
-const p = TaxEngine.parseNFeXML(e.target.result);
-if (!p.length) { alert('XML vazio.'); return; }
-getTab().items = !isUserPro() ? p.slice(0, 3) : p;
-persistState();
-renderCurrentSection();
-};
-r.readAsText(file);
+  const file = event.target.files?.item(0);
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = (e) => {
+    const p = TaxEngine.parseNFeXML(e.target.result);
+    if (!p.length) { alert('XML vazio.'); return; }
+    getTab().items = !isUserPro() ? p.slice(0, 3) : p;
+    persistState();
+    renderCurrentSection();
+  };
+  r.readAsText(file);
 }
+
 function handleCSVUpload(event) {
-const file = event.target.files?.item(0);
-if (!file) return;
-const r = new FileReader();
-r.onload = (e) => {
-const p = TaxEngine.parseCSVSheet(e.target.result);
-if (!p.length) { alert('CSV invalido.'); return; }
-getTab().items = !isUserPro() ? p.slice(0, 3) : p;
-persistState();
-renderCurrentSection();
-};
-r.readAsText(file);
+  const file = event.target.files?.item(0);
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = (e) => {
+    const p = TaxEngine.parseCSVSheet(e.target.result);
+    if (!p.length) { alert('CSV invalido.'); return; }
+    getTab().items = !isUserPro() ? p.slice(0, 3) : p;
+    persistState();
+    renderCurrentSection();
+  };
+  r.readAsText(file);
 }
+
 let shareScope = 'single', deferredInstallPrompt = null;
 function openShareModal(sc) { shareScope = sc; document.getElementById('share-modal').classList.remove('hidden'); }
 function closeShareModal() { document.getElementById('share-modal').classList.add('hidden'); }
+
 function executeShare(fmt) {
-if (fmt !== 'whatsapp' && fmt !== 'copy' && !isUserPro()) { closeShareModal(); openUpgradeModal(); return; }
-const client = getClient();
-const tabs = shareScope === 'bundle' ? client.tabs : Array.of(getTab());
-const textReport = (t => {
-const c = TaxEngine.calculatePricing(t);
-return *${t.title}* (${Reflect.get(RegimeLabels, t.regime)})\nCusto: ${fmtBRL(c.totalNetCost)} | Loja: ${fmtBRL(c.channels.loja.price)} | Lucro: ${fmtBRL(c.channels.loja.profit)};
-}).join('\n\n');
-if (fmt === 'whatsapp') {
-('wa.me' + encodeURIComponent( + ' - ' +  + '\n\n' + textReport), '_blank');
-} else if (fmt === 'copy') {
-navigator.clipboard.writeText(${AppState.office.name} (CRC: ${AppState.office.crc})\nCliente: ${client.name}\n\n + textReport);
-alert('Parecer copiado!');
-} else if (fmt === 'pdf') {
-closeShareModal();
-window.print();
-} else if (fmt === 'csv') {
-let csv = 'Cliente;Estudo;Custo;Preco Loja;Lucro\n';
-tabs.forEach(t => {
-const c = TaxEngine.calculatePricing(t);
-csv += ${client.name};${t.title};${c.totalNetCost.toFixed(2)};${c.channels.loja.price.toFixed(2)};${c.channels.loja.profit.toFixed(2)}\n;
-});
-downloadFile(csv, precifica-${client.name}.csv, 'text/csv');
-} else if (fmt === 'xml') {
-let xml = <?xml version="1.0" encoding="UTF-8"?>\n<PrecificaExport cliente="${client.name}">\n;
-tabs.forEach(t => {
-const c = TaxEngine.calculatePricing(t);
-xml +=   <Estudo nome="${t.title}"><Custo>${c.totalNetCost.toFixed(2)}</Custo><PrecoLoja>${c.channels.loja.price.toFixed(2)}</PrecoLoja></Estudo>\n;
-});
-xml += </PrecificaExport>;
-downloadFile(xml, precifica-${client.name}.xml, 'application/xml');
+  if (fmt !== 'whatsapp' && fmt !== 'copy' && !isUserPro()) { closeShareModal(); openUpgradeModal(); return; }
+  const client = getClient();
+  const tabs = shareScope === 'bundle' ? client.tabs : Array.of(getTab());
+  const textReport = tabs.map(t => {
+    const c = TaxEngine.calculatePricing(t);
+    return `*${t.title}* (${Reflect.get(RegimeLabels, t.regime)})\nCusto: ${fmtBRL(c.totalNetCost)} | Loja: ${fmtBRL(c.channels.loja.price)} | Lucro: ${fmtBRL(c.channels.loja.profit)}`;
+  }).join('\n\n');
+
+  if (fmt === 'whatsapp') {
+    window.open('https://wa.me' + encodeURIComponent(AppState.office.name + ' - ' + client.name + '\n\n' + textReport), '_blank');
+  } else if (fmt === 'copy') {
+    navigator.clipboard.writeText(`${AppState.office.name} (CRC: ${AppState.office.crc})\nCliente: ${client.name}\n\n` + textReport);
+    alert('Parecer copiado!');
+  } else if (fmt === 'pdf') {
+    closeShareModal();
+    window.print();
+  } else if (fmt === 'csv') {
+    let csv = 'Cliente;Estudo;Custo;Preco Loja;Lucro\n';
+    tabs.forEach(t => {
+      const c = TaxEngine.calculatePricing(t);
+      csv += `${client.name};${t.title};${c.totalNetCost.toFixed(2)};${c.channels.loja.price.toFixed(2)};${c.channels.loja.profit.toFixed(2)}\n`;
+    });
+    downloadFile(csv, `precifica-${client.name}.csv`, 'text/csv');
+  } else if (fmt === 'xml') {
+    let xml = `<?xml version="1.0" encoding="UTF-8"?>\n<PrecificaExport cliente="${client.name}">\n`;
+    tabs.forEach(t => {
+      const c = TaxEngine.calculatePricing(t);
+      xml += `  <Estudo nome="${t.title}"><Custo>${c.totalNetCost.toFixed(2)}</Custo><PrecoLoja>${c.channels.loja.price.toFixed(2)}</PrecoLoja></Estudo>\n`;
+    });
+    xml += `</PrecificaExport>`;
+    downloadFile(xml, `precifica-${client.name}.xml`, 'application/xml');
+  }
+  closeShareModal();
 }
-closeShareModal();
-}
+
 function downloadFile(content, filename, type) {
-const a = document.createElement('a');
-a.href = URL.createObjectURL(new Blob(Array.of(content), { type }));
- = filename;
-();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(Array.of(content), { type }));
+  a.download = filename;
+  a.click();
 }
+
 function openUpgradeModal() {
-const cfg = AppState.adminConfig;
-const box = document.getElementById('upgrade-actions-box');
-if (!cfg.salesEnabled) {
-document.getElementById('upgrade-modal-title').textContent = 'Assinaturas Pausadas';
-document.getElementById('upgrade-modal-desc').textContent = cfg.pausedMessage;
-box.classList.add('hidden');
-} else {
-document.getElementById('upgrade-modal-title').textContent = 'Assinar ou Adicionar Tempo Premium';
-document.getElementById('upgrade-modal-desc').textContent = 'Carteira ilimitada, Simples Hibrido, Presumido, Lucro Real, Reforma 2026-2033 e Laudo PDF com sua Logomarca.';
-box.classList.remove('hidden');
+  const cfg = AppState.adminConfig;
+  const box = document.getElementById('upgrade-actions-box');
+  if (!cfg.salesEnabled) {
+    document.getElementById('upgrade-modal-title').textContent = 'Assinaturas Pausadas';
+    document.getElementById('upgrade-modal-desc').textContent = cfg.pausedMessage;
+    box.classList.add('hidden');
+  } else {
+    document.getElementById('upgrade-modal-title').textContent = 'Assinar ou Adicionar Tempo Premium';
+    document.getElementById('upgrade-modal-desc').textContent = 'Carteira ilimitada, Simples Hibrido, Presumido, Lucro Real, Reforma 2026-2033 e Laudo PDF com sua Logomarca.';
+    box.classList.remove('hidden');
+  }
+  document.getElementById('upgrade-modal').classList.remove('hidden');
 }
-document.getElementById('upgrade-modal').classList.remove('hidden');
-}
+
 function closeUpgradeModal() { document.getElementById('upgrade-modal').classList.add('hidden'); }
+
 function activatePlanDemo(mode, days) {
-AppState.planMode = mode;
-if (mode === 'premium_avulso') {
-const base = (AppState.expiresAt && AppState.expiresAt > Date.now()) ? AppState.expiresAt : Date.now();
-AppState.expiresAt = base + (days * 86400000);
-} else {
-AppState.expiresAt = null;
+  AppState.planMode = mode;
+  if (mode === 'premium_avulso') {
+    const base = (AppState.expiresAt && AppState.expiresAt > Date.now()) ? AppState.expiresAt : Date.now();
+    AppState.expiresAt = base + (days * 86400000);
+  } else {
+    AppState.expiresAt = null;
+  }
+  persistState();
+  syncHeaderUI();
+  closeUpgradeModal();
+  if (!document.getElementById('app-shell').classList.contains('hidden')) renderCurrentSection();
 }
-persistState();
-syncHeaderUI();
-closeUpgradeModal();
-if (!document.getElementById('app-shell').classList.contains('hidden')) renderCurrentSection();
-}
+
 function openLegalModal(type) {
-const map = {
-termos: { title: 'Termos de Uso & Isencao Tecnica', body: 'O PRECIFICA e uma plataforma de simulacao matematica e apoio a gestao tributaria.' },
-privacidade: { title: 'Politica de Privacidade (LGPD)', body: 'Dados cadastrais, XMLs e estudos sao armazenados de forma isolada por conta.' },
-reembolso: { title: 'Assinatura, Renovacao & Reembolso', body: 'Assinaturas via Cartao possuem renovacao mensal. PIX concede acesso pelo periodo contratado (30, 180 ou 365 dias).' },
-suporte: { title: 'Suporte Oficial PRECIFICA', body: 'Atendimento tecnico para escritorios e empresas de segunda a sexta-feira.' }
-};
-const info = Reflect.get(map, type) || map.termos;
-document.getElementById('legal-modal-title').textContent = info.title;
-document.getElementById('legal-modal-body').textContent = info.body;
-document.getElementById('legal-modal').classList.remove('hidden');
+  const map = {
+    termos: { title: 'Termos de Uso & Isencao Tecnica', body: 'O PRECIFICA e uma plataforma de simulacao matematica e apoio a gestao tributaria.' },
+    privacidade: { title: 'Politica de Privacidade (LGPD)', body: 'Dados cadastrais, XMLs e estudos sao armazenados de forma isolada por conta.' },
+    reembolso: { title: 'Assinatura, Renovacao & Reembolso', body: 'Assinaturas via Cartao possuem renovacao mensal. PIX concede acesso pelo periodo contratado (30, 180 ou 365 dias).' },
+    suporte: { title: 'Suporte Oficial PRECIFICA', body: 'Atendimento tecnico para escritorios e empresas de segunda a sexta-feira.' }
+  };
+  const info = Reflect.get(map, type) || map.termos;
+  document.getElementById('legal-modal-title').textContent = info.title;
+  document.getElementById('legal-modal-body').textContent = info.body;
+  document.getElementById('legal-modal').classList.remove('hidden');
 }
+
 function closeLegalModal() { document.getElementById('legal-modal').classList.add('hidden'); }
+
 if ('serviceWorker' in navigator) {
-navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+
 window.addEventListener('beforeinstallprompt', (e) => {
-e.preventDefault();
-deferredInstallPrompt = e;
-document.getElementById('btn-install-app')?.classList.remove('hidden');
-document.getElementById('sidebar-install-btn')?.classList.remove('hidden');
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  document.getElementById('btn-install-app')?.classList.remove('hidden');
+  document.getElementById('sidebar-install-btn')?.classList.remove('hidden');
 });
+
 async function installPWA() {
-if (!deferredInstallPrompt) {
-alert('No Chrome toque em Instalar aplicativo; no Safari em Tela de Inicio.');
-return;
-}
-deferredInstallPrompt.prompt();
-await deferredInstallPrompt.userChoice;
-deferredInstallPrompt = null;
-document.getElementById('btn-install-app')?.classList.add('hidden');
-document.getElementById('sidebar-install-btn')?.classList.add('hidden');
+  if (!deferredInstallPrompt) {
+    alert('No Chrome toque em Instalar aplicativo; no Safari em Tela de Inicio.');
+    return;
+  }
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  document.getElementById('btn-install-app')?.classList.add('hidden');
+  document.getElementById('sidebar-install-btn')?.classList.add('hidden');
 }
