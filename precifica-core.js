@@ -1591,6 +1591,34 @@ async function installPWA() {
   document.getElementById('sidebar-install-btn')?.classList.add('hidden');
 }
 
+(function handlePasswordRecoveryReturn() {
+  const hash = window.location.hash || '';
+  if (!hash.includes('type=recovery')) return;
+  const params = new URLSearchParams(hash.replace(/^#/, ''));
+  const token = params.get('access_token');
+  if (!token) return;
+  const newPass = prompt('Digite sua nova senha (minimo 6 caracteres):');
+  if (!newPass || newPass.length < 6) {
+    alert('Senha invalida. Solicite a recuperacao novamente.');
+    return;
+  }
+  fetch(SUPABASE_URL + '/auth/v1/user', {
+    method: 'PUT',
+    headers: {
+      'apikey': SUPABASE_KEY,
+      'Authorization': 'Bearer ' + token,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ password: newPass })
+  })
+    .then(r => {
+      if (!r.ok) throw new Error('Nao foi possivel atualizar a senha.');
+      alert('Senha redefinida com sucesso! Agora entre com sua nova senha.');
+      window.history.replaceState(null, '', window.location.pathname);
+    })
+    .catch(err => alert(err.message));
+})();
+
 if (AppState.userEmail) {
   document.getElementById('login-screen')?.classList.add('hidden');
   syncHeaderUI();
