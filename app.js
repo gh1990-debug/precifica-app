@@ -1,5 +1,5 @@
 const STORAGE_KEY = 'precifica_os_v2026_pro';
-const ADMIN_EMAILS = ['gustavo369pereira@gmail.com']; // <-- Coloque aqui o seu e-mail ADM Supremo
+const ADMIN_EMAILS = ['gustavo369pereira@gmail.com'];
 
 const defaultClient = () => ({
   id: 'cli_' + Date.now(),
@@ -29,7 +29,7 @@ const defaultClient = () => ({
 let AppState = {
   userEmail: '',
   isAdmin: false,
-  planMode: 'free', // 'free' | 'premium_recorrente' | 'premium_avulso'
+  planMode: 'free',
   expiresAt: null,
   section: 'cockpit',
   wideMode: false,
@@ -53,7 +53,7 @@ let AppState = {
     ]
   }
 };
-AppState.activeClientId = AppState.clients[0].id;
+AppState.activeClientId = AppState.clients.at(0).id;
 
 const RegimeLabels = { simples: 'Simples Nacional', hibrido: 'Simples Híbrido', presumido: 'Lucro Presumido', real: 'Lucro Real' };
 const fmtBRL = (v) => (isNaN(v) ? 0 : v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -78,13 +78,12 @@ function persistState() {
 
 loadSavedState();
 
-function getClient() { return AppState.clients.find(c => c.id === AppState.activeClientId) || AppState.clients[0]; }
-function getTab() { const c = getClient(); return c.tabs.find(t => t.id === c.activeTabId) || c.tabs[0]; }
+function getClient() { return AppState.clients.find(c => c.id === AppState.activeClientId) || AppState.clients.at(0); }
+function getTab() { const c = getClient(); return c.tabs.find(t => t.id === c.activeTabId) || c.tabs.at(0); }
 
 function getRemainingDays(expTimestamp) {
   if (!expTimestamp) return 0;
-  const diff = expTimestamp - Date.now();
-  return Math.max(0, Math.ceil(diff / 86400000));
+  return Math.max(0, Math.ceil((expTimestamp - Date.now()) / 86400000));
 }
 
 function isUserPro() {
@@ -120,7 +119,7 @@ document.getElementById('login-form').addEventListener('submit', (e) => {
     } else {
       AppState.planMode = 'free';
       AppState.expiresAt = null;
-      AppState.adminConfig.subscribers.push({ id: 'u_' + Date.now(), name: email.split('@')[0], email, planMode: 'free', expiresAt: null });
+      AppState.adminConfig.subscribers.push({ id: 'u_' + Date.now(), name: email.split('@').at(0), email, planMode: 'free', expiresAt: null });
     }
   }
   persistState();
@@ -258,10 +257,9 @@ function closeTab(id, e) {
   const c = getClient();
   c.tabs = c.tabs.filter(t => t.id !== id);
   if (c.tabs.length === 0) { showRegimeSelector(); return; }
-  c.activeTabId = c.tabs[c.tabs.length - 1].id;
+  c.activeTabId = c.tabs.at(-1).id;
   persistState(); renderCurrentSection();
 }
-
 function updateTab(field, val) { getTab()[field] = val; persistState(); renderCurrentSection(); }
 function updateItem(id, field, val) {
   const it = getTab().items.find(i => i.id === id);
@@ -279,16 +277,9 @@ function removeItemSlot(id) {
   t.items = t.items.filter(i => i.id !== id);
   persistState(); renderCurrentSection();
 }
-function buildCockpitHTML() {
-  const client = getClient();
-  const tab = getTab();
-  const calc = TaxEngine.calculatePricing(tab);
-  const loja = calc.channels.loja;
-  const isLoss = !loja.valid || loja.profit <= 0;
-  const battle = TaxEngine.compareAllRegimes(tab);
-  const bestReg = battle.filter(b => b.valid).sort((a, b) => a.price - b.price)?.regime;
 
-  const itemsRows = calc.processedItems.map(it => `
+function renderCockpitItemsRows(calc, tab) {
+  return calc.processedItems.map(it => `
     <div class="desktop-item-row ${it.isExempt ? 'neutral-slot' : ''}">
       <div><label class="field-lbl">Item / Produto</label><input type="text" value="${it.name}" onchange="updateItem(${it.id},'name',this.value)" /></div>
       <div><label class="field-lbl">NCM</label><input type="text" value="${it.ncm || ''}" onchange="updateItem(${it.id},'ncm',this.value)" placeholder="0000.00" /></div>
@@ -308,6 +299,16 @@ function buildCockpitHTML() {
         ${tab.items.length > 1 ? `<button type="button" onclick="removeItemSlot(${it.id})" style="border:none;background:none;color:#EF4444;font-weight:800;">✕</button>` : ''}
       </div>
     </div>`).join('');
+}
+function buildCockpitHTML() {
+  const client = getClient();
+  const tab = getTab();
+  const calc = TaxEngine.calculatePricing(tab);
+  const loja = calc.channels.loja;
+  const isLoss = !loja.valid || loja.profit <= 0;
+  const battle = TaxEngine.compareAllRegimes(tab);
+  const bestReg = battle.filter(b => b.valid).sort((a, b) => a.price - b.price).at(0)?.regime;
+  const itemsRows = renderCockpitItemsRows(calc, tab);
 
   return `
     ${ChartsUI.renderOfficeLetterhead(AppState.office, client, tab.title)}
@@ -367,7 +368,6 @@ function buildCockpitHTML() {
             <div><span style="opacity:0.8;display:block;">Markup</span><strong>${loja.valid ? loja.markup.toFixed(2)+'x' : '-'}</strong></div>
           </div>
         </div>
-
         <div class="panel-box" style="background:#0F172A;color:#F8FAFC;border:none;">
           <p style="font-size:10px;font-weight:800;color:#FBBF24;margin-bottom:6px;">⚔️ BATALHA DOS 4 REGIMES</p>
           <div class="grid-2" style="margin-bottom:10px;">
@@ -386,6 +386,7 @@ function buildCockpitHTML() {
       <button type="button" onclick="openShareModal('single')" style="padding:6px 12px;border-radius:9px;border:none;background:#F59E0B;color:#0F172A;font-size:11px;font-weight:800;">Exportar ↗</button>
     </div>`;
 }
+
 function adminToggleSales(enabled) {
   AppState.adminConfig.salesEnabled = enabled;
   persistState(); renderCurrentSection();
@@ -410,7 +411,6 @@ function adminRevokeAccess(subId) {
   sub.planMode = 'free'; sub.expiresAt = null;
   persistState(); renderCurrentSection();
 }
-
 function buildAdminHTML() {
   const cfg = AppState.adminConfig;
   const subs = cfg.subscribers;
@@ -531,7 +531,7 @@ function buildVisao360HTML() {
 }
 function buildReformaHTML() {
   const tab = getTab();
-  const years =;
+  const years = Array.from({ length: 8 }, (_, i) => 2026 + i);
   const curYear = tab.reformaYear || 2026;
   const calc = TaxEngine.calculatePricing(tab, curYear);
   const loja = calc.channels.loja;
@@ -581,7 +581,6 @@ function buildCalculadorasHTML() {
       </div>
     </div>`;
 }
-
 function runQuickCalcs() {
   const v = parseFloat(document.getElementById('calc-difal-val')?.value) || 0;
   const inter = parseFloat(document.getElementById('calc-difal-inter')?.value) || 0;
@@ -623,6 +622,7 @@ function addNewClient() {
   persistState(); switchMenuSection('cockpit');
 }
 function selectClient(id) { AppState.activeClientId = id; persistState(); switchMenuSection('cockpit'); }
+
 function buildPagamentosHTML() {
   const client = getClient();
   const rows = client.payments.map((p, idx) => `
@@ -634,13 +634,12 @@ function buildPagamentosHTML() {
   return `<div class="panel-box"><strong style="font-size:14px;display:block;margin-bottom:8px;">💳 MEIOS DE RECEBIMENTO (${client.name})</strong>${rows}</div>`;
 }
 function updatePayFee(idx, val) {
-  const c = getClient(); c.payments[idx].fee = val;
-  if (c.payments[idx].id === 'cred1') getTab().cardFeePct = val;
-  if (c.payments[idx].id === 'mkt') getTab().mktFeePct = val;
+  const c = getClient(); c.payments.at(idx).fee = val;
+  if (c.payments.at(idx).id === 'cred1') getTab().cardFeePct = val;
+  if (c.payments.at(idx).id === 'mkt') getTab().mktFeePct = val;
   persistState();
 }
-function togglePayActive(idx, val) { getClient().payments[idx].active = val; persistState(); }
-
+function togglePayActive(idx, val) { getClient().payments.at(idx).active = val; persistState(); }
 function buildCofreHTML() {
   const client = getClient();
   const list = (client.vault || []).map((v, i) => `
@@ -659,10 +658,10 @@ function saveStudyToVault() {
 }
 function restoreFromVault(idx) {
   const client = getClient();
-  const item = client.vault[idx];
+  const item = client.vault.at(idx);
   if (!item) return;
   client.tabs = JSON.parse(JSON.stringify(item.snapshot));
-  client.activeTabId = client.tabs.id;
+  client.activeTabId = client.tabs.at(0).id;
   persistState(); switchMenuSection('cockpit');
 }
 
@@ -680,7 +679,7 @@ function buildEscritorioHTML() {
     </div>`;
 }
 function handleLogoUpload(e) {
-  const file = e.target.files?.;
+  const file = e.target.files?.item(0);
   if (!file) return;
   const r = new FileReader();
   r.onload = (ev) => { AppState.office.logoDataUrl = ev.target.result; persistState(); renderCurrentSection(); };
@@ -688,7 +687,7 @@ function handleLogoUpload(e) {
 }
 
 function handleXMLUpload(event) {
-  const file = event.target.files?.;
+  const file = event.target.files?.item(0);
   if (!file) return;
   const reader = new FileReader();
   reader.onload = (e) => {
@@ -702,7 +701,7 @@ function handleXMLUpload(event) {
 }
 
 function handleCSVUpload(event) {
-  const file = event.target.files?.;
+  const file = event.target.files?.item(0);
   if (!file) return;
   const reader = new FileReader();
   reader.onload = (e) => {
