@@ -41,10 +41,27 @@ const CloudDB = {
         'Authorization': 'Bearer ' + token,
         'Content-Type': 'application/json',
         'Prefer': 'resolution=merge-duplicates'
+        async listAllUsers(token) {
+    if (!token) return [];
+    const res = await fetch(SUPABASE_URL + '/rest/v1/precifica_workspaces?select=user_email,state_json,updated_at&order=updated_at.desc', {
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + token }
+    });
+    if (!res.ok) return [];
+    return await res.json();
+  },
+  async updateUserPlanCloud(targetEmail, token, newStateJson) {
+    if (!token || !targetEmail) return;
+    await fetch(SUPABASE_URL + '/rest/v1/precifica_workspaces?user_email=eq.' + encodeURIComponent(targetEmail), {
+      method: 'PATCH',
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Authorization': 'Bearer ' + token,
+        'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ user_email: email, state_json: stateObj, updated_at: new Date().toISOString() })
+      body: JSON.stringify({ state_json: newStateJson, updated_at: new Date().toISOString() })
     });
   }
+
 };
 
 const TaxEngine = {
