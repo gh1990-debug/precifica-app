@@ -1,5 +1,8 @@
-const STORAGE_KEY = 'precifica_os_v2026_v5';
+const STORAGE_KEY = 'precifica_os_v2026_v7';
 const ADMIN_EMAILS = Array.of('gustavo369pereira@gmail.com');
+const SUPABASE_URL = '';
+const SUPABASE_ANON_KEY = '';
+let supabaseClient = (typeof window.supabase !== 'undefined' && SUPABASE_URL && SUPABASE_ANON_KEY) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
 const TaxEngine = {
   simplesTables: {
@@ -50,34 +53,28 @@ const TaxEngine = {
     return { baseCost: item.value, credit, extraTax, netCost: Math.max(0, item.value + extraTax - credit) };
   },
   calculatePricing(state, overrideYear = null) {
-    const rawYear = overrideYear || state.reformaYear || 2026;
-    const year = Math.min(2033, Math.max(2026, rawYear));
-    const useRef = state.useReforma2026 || rawYear > 2026 || state.regime === 'hibrido';
-    const ref = this.getReformaYear(year);
-
+    const rawYear = overrideYear || state.reformaYear || 2026, year = Math.min(2033, Math.max(2026, rawYear));
+    const useRef = state.useReforma2026 || rawYear > 2026 || state.regime === 'hibrido', ref = this.getReformaYear(year);
     let totalBaseCost = 0, totalCredits = 0, totalExtraTax = 0, totalNetCost = 0;
     const processedItems = state.items.map(item => {
       const res = this.calculateItemRealCost(item, state.regime, year, useRef);
       totalBaseCost += res.baseCost; totalCredits += res.credit; totalExtraTax += res.extraTax; totalNetCost += res.netCost;
       return Object.assign({}, item, res);
     });
-
-    let exitTaxRate = 0, externalIvaRate = useRef ? (ref.cbsRate + ref.ibsRate) : 0;
+    let exitTaxRate = 0, externalIvaRate = useRef ? (ref.cbsRate + ref.ibsRate) : 0, simplesMeta = null;
     const taxBreakdown = new Array();
-    let simplesMeta = null;
-
     if (state.regime === 'simples') {
       simplesMeta = this.getSimplesEffectiveRate(state.rbt12, state.anexo, state.folha12);
       exitTaxRate = simplesMeta.dasOnly;
       taxBreakdown.push({ label: `DAS (${simplesMeta.anexoAplicado.toUpperCase()} - Faixa ${simplesMeta.faixaNum})`, rate: simplesMeta.dasOnly });
-      if (simplesMeta.cppExtraRate > 0) { exitTaxRate += simplesMeta.cppExtraRate; taxBreakdown.push({ label: 'CPP Patronal 20% (Anexo IV por fora)', rate: simplesMeta.cppExtraRate }); }
+      if (simplesMeta.cppExtraRate > 0) { exitTaxRate += simplesMeta.cppExtraRate; taxBreakdown.push({ label: 'CPP Patronal 20% (Anexo IV fora)', rate: simplesMeta.cppExtraRate }); }
     } else if (state.regime === 'hibrido') {
       simplesMeta = this.getSimplesEffectiveRate(state.rbt12, state.anexo, state.folha12);
       exitTaxRate = simplesMeta.dasOnly * 0.65; externalIvaRate = Math.max(0.085, ref.cbsRate + ref.ibsRate);
-      taxBreakdown.push({ label: 'DAS Residual Simples', rate: exitTaxRate }); taxBreakdown.push({ label: 'CBS + IBS Por Fora (Crédito B2B)', rate: externalIvaRate });
+      taxBreakdown.push({ label: 'DAS Residual Simples', rate: exitTaxRate }); taxBreakdown.push({ label: 'CBS + IBS Por Fora (B2B)', rate: externalIvaRate });
     } else if (state.regime === 'presumido') {
-      const isServ = Array.of('anexo3', 'anexo4', 'anexo5').includes(state.anexo);
-      const basePresuncao = isServ ? 0.32 : 0.08, monthlyRev = (state.rbt12 || 360000) / 12, presumedProfitMonth = monthlyRev * basePresuncao;
+      const isServ = Array.of('anexo3', 'anexo4', 'anexo5').includes(state.anexo), basePresuncao = isServ ? 0.32 : 0.08;
+      const monthlyRev = (state.rbt12 || 360000) / 12, presumedProfitMonth = monthlyRev * basePresuncao;
       const adicIrpjRate = presumedProfitMonth > 20000 ? (((presumedProfitMonth - 20000) * 0.10) / monthlyRev) : 0;
       const irpjCsll = (basePresuncao * 0.15) + (isServ ? 0.0288 : 0.0108) + adicIrpjRate;
       const pisCofins = 0.0365 * ref.pisCofinsFactor, icmsIss = ((state.icmsIssRate || 12) / 100) * ref.icmsIssFactor;
@@ -93,7 +90,6 @@ const TaxEngine = {
       taxBreakdown.push({ label: 'IRPJ + CSLL s/ Lucro Real', rate: irpjCsll });
     }
     if (externalIvaRate > 0 && state.regime !== 'hibrido') taxBreakdown.push({ label: `CBS + IBS Por Fora (${rawYear})`, rate: externalIvaRate });
-
     const fixedExp = (state.fixedExpensePct || 0) / 100, margin = (state.targetMargin || 0) / 100;
     const calcChannel = (channelFeePct, fixedFeeVal = 0) => {
       const divisor = 1 - (exitTaxRate + fixedExp + margin + channelFeePct);
@@ -110,42 +106,26 @@ const TaxEngine = {
   simulateDateRange(state, startYear = 2026, startMonth = 1, endYear = 2027, endMonth = 12) {
     const y1 = parseInt(startYear) || 2026, m1 = Math.min(12, Math.max(1, parseInt(startMonth) || 1));
     const y2 = Math.max(y1, parseInt(endYear) || y1), m2 = y2 === y1 ? Math.max(m1, Math.min(12, parseInt(endMonth) || 12)) : Math.min(12, Math.max(1, parseInt(endMonth) || 12));
-    const monthlyUnits = Math.max(1, state.monthlyVolume || 100), annualGrowth = (state.annualGrowthPct || 15) / 100;
-    const monthlyGrowth = Math.pow(1 + annualGrowth, 1 / 12) - 1;
+    const monthlyUnits = Math.max(1, state.monthlyVolume || 100), annualGrowth = (state.annualGrowthPct || 15) / 100, monthlyGrowth = Math.pow(1 + annualGrowth, 1 / 12) - 1;
     const seasonality = Array.of(0.85, 0.88, 0.95, 0.98, 1.02, 1.0, 0.96, 1.04, 1.05, 1.1, 1.25, 1.32);
     const monthsNames = Array.of('Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez');
     const series = new Array(), cacheByYear = new Map();
     let curY = y1, curM = m1, stepIdx = 0;
     while (curY < y2 || (curY === y2 && curM <= m2)) {
-      if (!cacheByYear.has(curY)) {
-        const adjRbt = Math.max(180000, state.rbt12 * Math.pow(1 + annualGrowth, curY - 2026));
-        cacheByYear.set(curY, this.calculatePricing(Object.assign({}, state, { rbt12: adjRbt }), curY).channels.loja);
-      }
-      const unitCalc = cacheByYear.get(curY);
-      const units = Math.round(monthlyUnits * Math.pow(1 + monthlyGrowth, stepIdx) * seasonality.at(curM - 1));
+      if (!cacheByYear.has(curY)) { const adjRbt = Math.max(180000, state.rbt12 * Math.pow(1 + annualGrowth, curY - 2026)); cacheByYear.set(curY, this.calculatePricing(Object.assign({}, state, { rbt12: adjRbt }), curY).channels.loja); }
+      const unitCalc = cacheByYear.get(curY), units = Math.round(monthlyUnits * Math.pow(1 + monthlyGrowth, stepIdx) * seasonality.at(curM - 1));
       series.push({ label: `${monthsNames.at(curM - 1)}/${String(curY).slice(-2)}`, year: curY, revenue: unitCalc.price * units, tax: unitCalc.taxVal * units, profit: unitCalc.profit * units });
-      stepIdx++; curM++;
-      if (curM > 12) { curM = 1; curY++; }
-      if (stepIdx > 1200) break;
+      stepIdx++; curM++; if (curM > 12) { curM = 1; curY++; } if (stepIdx > 1200) break;
     }
     return series;
   },
-  compareAllRegimes(state) {
-    return Array.of('simples', 'hibrido', 'presumido', 'real').map(r => {
-      const sim = this.calculatePricing(Object.assign({}, state, { regime: r }));
-      return { regime: r, price: sim.channels.loja.price, taxVal: sim.channels.loja.taxVal, valid: sim.channels.loja.valid };
-    });
-  },
+  compareAllRegimes(state) { return Array.of('simples', 'hibrido', 'presumido', 'real').map(r => { const sim = this.calculatePricing(Object.assign({}, state, { regime: r })); return { regime: r, price: sim.channels.loja.price, taxVal: sim.channels.loja.taxVal, valid: sim.channels.loja.valid }; }); },
   parseNFeXML(xmlText) {
-    const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
-    const crt = doc.querySelector('emit > CRT')?.textContent?.trim() || '3';
-    const supplierRegime = (crt === '1' || crt === '2') ? 'simples' : 'real';
-    const extracted = new Array();
+    const doc = new DOMParser().parseFromString(xmlText, 'text/xml'), crt = doc.querySelector('emit > CRT')?.textContent?.trim() || '3', supplierRegime = (crt === '1' || crt === '2') ? 'simples' : 'real', extracted = new Array();
     doc.querySelectorAll('det').forEach(det => {
       const name = det.querySelector('prod > xProd')?.textContent || 'Produto XML', ncm = det.querySelector('prod > NCM')?.textContent || '';
-      const vProd = parseFloat(det.querySelector('prod > vProd')?.textContent || '0'), vFrete = parseFloat(det.querySelector('prod > vFrete')?.textContent || '0');
-      const vOutro = parseFloat(det.querySelector('prod > vOutro')?.textContent || '0'), vIPI = parseFloat(det.querySelector('imposto > IPI > IPITrib > vIPI')?.textContent || '0');
-      const vST = parseFloat(det.querySelector('imposto > ICMS vICMSST')?.textContent || '0'), qCom = parseFloat(det.querySelector('prod > qCom')?.textContent || '1') || 1;
+      const vProd = parseFloat(det.querySelector('prod > vProd')?.textContent || '0'), vFrete = parseFloat(det.querySelector('prod > vFrete')?.textContent || '0'), vOutro = parseFloat(det.querySelector('prod > vOutro')?.textContent || '0');
+      const vIPI = parseFloat(det.querySelector('imposto > IPI > IPITrib > vIPI')?.textContent || '0'), vST = parseFloat(det.querySelector('imposto > ICMS vICMSST')?.textContent || '0'), qCom = parseFloat(det.querySelector('prod > qCom')?.textContent || '1') || 1;
       extracted.push({ id: Date.now() + Math.random(), name: name.substring(0, 32), ncm, value: Number(((vProd + vFrete + vOutro + vIPI + vST) / qCom).toFixed(2)), supplierRegime, customIcmsCredit: '', mvaPct: 0, isInterstate: false, isExempt: false });
     });
     return extracted;
@@ -157,10 +137,7 @@ const TaxEngine = {
       if (cols.length < 2) return;
       const numVal = parseFloat((cols.at(2) || '').replace(/[R$\s.]/g, '').replace(',', '.'));
       if (idx === 0 && isNaN(numVal)) return;
-      if (!isNaN(numVal)) {
-        const regStr = (cols.at(3) || '').toLowerCase(), supplierRegime = regStr.includes('real') ? 'real' : (regStr.includes('presum') ? 'presumido' : 'simples');
-        extracted.push({ id: Date.now() + Math.random(), name: (cols.at(0) || `Item CSV #${idx + 1}`).substring(0, 32), ncm: cols.at(1) || '', value: Number(numVal.toFixed(2)), supplierRegime, customIcmsCredit: '', mvaPct: parseFloat((cols.at(4) || '0').replace(',', '.')) || 0, isInterstate: false, isExempt: false });
-      }
+      if (!isNaN(numVal)) { const regStr = (cols.at(3) || '').toLowerCase(); extracted.push({ id: Date.now() + Math.random(), name: (cols.at(0) || `Item CSV #${idx + 1}`).substring(0, 32), ncm: cols.at(1) || '', value: Number(numVal.toFixed(2)), supplierRegime: regStr.includes('real') ? 'real' : (regStr.includes('presum') ? 'presumido' : 'simples'), customIcmsCredit: '', mvaPct: parseFloat((cols.at(4) || '0').replace(',', '.')) || 0, isInterstate: false, isExempt: false }); }
     });
     return extracted;
   }
@@ -190,26 +167,19 @@ const ChartsUI = {
       <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700;color:#64748B;margin-top:4px;"><span>${series.at(0).label}</span><span>${series.at(Math.floor(series.length / 2)).label}</span><span>${series.at(-1).label}</span></div></div>`;
   },
   renderOfficeLetterhead(office, client, tabTitle) {
-    const logoHTML = office.logoDataUrl ? `<img src="${office.logoDataUrl}" style="height:44px;max-width:130px;object-fit:contain;" />` : `<div style="width:40px;height:40px;border-radius:10px;background:#0F172A;color:#FBBF24;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;">${(office.name || 'PR').slice(0, 2).toUpperCase()}</div>`;
+    const logoHTML = office.logoDataUrl ? `<img src="${office.logoDataUrl}" style="height:44px;max-width:130px;object-fit:contain;" />` : `<img src="icon-512.png" style="width:40px;height:40px;border-radius:10px;object-fit:cover;" />`;
     return `<div class="panel-box" style="border-left:4px solid #D97706;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;"><div style="display:flex;align-items:center;gap:10px;">${logoHTML}<div><strong style="font-size:13px;color:#0F172A;display:block;">${office.name || 'Escritório Contábil'}</strong><span style="font-size:11px;color:#64748B;">CRC: ${office.crc || 'Não informado'} • ${office.phone || ''}</span></div></div><div style="text-align:right;"><span style="font-size:9px;font-weight:800;color:#B45309;text-transform:uppercase;">Parecer Técnico</span><strong style="font-size:12px;display:block;color:#0F172A;">Cliente: ${client.name}</strong><span style="font-size:10px;color:#64748B;">CNPJ: ${client.cnpj || '00.000.000/0001-00'} • ${tabTitle}</span></div></div>`;
   }
 };
 
 const defaultClient = () => ({
   id: 'cli_' + Date.now(), name: 'Empresa Modelo Ltda', cnpj: '12.345.678/0001-99', uf: 'MT', activeTabId: 'tab_1',
-  tabs: Array.of({
-    id: 'tab_1', title: 'Simples Nacional #1', regime: 'simples', rbt12: 360000, anexo: 'anexo1', folha12: 50000, icmsIssRate: 18,
-    fixedExpensePct: 12, cardFeePct: 3.5, mktFeePct: 16, mktFixedFee: 6, targetMargin: 20, monthlyVolume: 150, annualGrowthPct: 18,
-    reformaYear: 2026, useReforma2026: false, dateFilter: { active: false, fromMonth: '', fromYear: '2026', toMonth: '', toYear: '2027' },
-    items: Array.of({ id: 1, name: 'Produto Principal', ncm: '8471.30.19', value: 100, supplierRegime: 'real', customIcmsCredit: '', mvaPct: 0, isInterstate: false, isExempt: false })
-  }),
-  payments: Array.of(
-    { id: 'pix', name: 'PIX / Dinheiro', fee: 0, active: true }, { id: 'deb', name: 'Cartão de Débito', fee: 1.49, active: true },
-    { id: 'cred1', name: 'Crédito à Vista', fee: 3.5, active: true }, { id: 'cred12', name: 'Crédito Parcelado 12x', fee: 11.9, active: true },
-    { id: 'mkt', name: 'Marketplaces (ML/Shopee)', fee: 16.0, active: true }
-  ),
+  tabs: Array.of({ id: 'tab_1', title: 'Simples Nacional #1', regime: 'simples', rbt12: 360000, anexo: 'anexo1', folha12: 50000, icmsIssRate: 18, fixedExpensePct: 12, cardFeePct: 3.5, mktFeePct: 16, mktFixedFee: 6, targetMargin: 20, monthlyVolume: 150, annualGrowthPct: 18, reformaYear: 2026, useReforma2026: false, dateFilter: { active: false, fromMonth: '', fromYear: '2026', toMonth: '', toYear: '2027' }, items: Array.of({ id: 1, name: 'Produto Principal', ncm: '8471.30.19', value: 100, supplierRegime: 'real', customIcmsCredit: '', mvaPct: 0, isInterstate: false, isExempt: false }) }),
+  payments: Array.of({ id: 'pix', name: 'PIX / Dinheiro', fee: 0, active: true }, { id: 'deb', name: 'Cartão de Débito', fee: 1.49, active: true }, { id: 'cred1', name: 'Crédito à Vista', fee: 3.5, active: true }, { id: 'cred12', name: 'Crédito Parcelado 12x', fee: 11.9, active: true }, { id: 'mkt', name: 'Marketplaces (ML/Shopee)', fee: 16.0, active: true }),
   vault: new Array()
 });
+
+let authMode = 'login';
 let AppState = {
   userEmail: '', isAdmin: false, planMode: 'free', expiresAt: null, section: 'cockpit',
   forceSheet: false, searchQuery: '', expandedItemId: 1, mobileParamsOpen: false, periodDrawerOpen: false,
@@ -222,11 +192,7 @@ let AppState = {
       { id: 'u2', name: 'Comercial Centro-Oeste', email: 'financeiro@centrooeste.com.br', planMode: 'premium_avulso', expiresAt: Date.now() + (30 * 86400000) },
       { id: 'u3', name: 'Loja Modelo Cuiabá', email: 'contato@lojamodelo.com.br', planMode: 'free', expiresAt: null }
     ),
-    systemLogs: Array.of(
-      { type: 'alerta', msg: 'Assinante Comercial Centro-Oeste com 30 dias restantes (PIX).' },
-      { type: 'oportunidade', msg: 'Usuário Loja Modelo Cuiabá tentou abrir Lucro Real.' },
-      { type: 'info', msg: 'Motor Tributário 2026–2033 operando 100% online.' }
-    )
+    systemLogs: Array.of({ type: 'alerta', msg: 'Assinante Comercial Centro-Oeste com 30 dias restantes (PIX).' }, { type: 'oportunidade', msg: 'Usuário Loja Modelo Cuiabá tentou abrir Lucro Real.' }, { type: 'info', msg: 'Motor Tributário 2026–2033 operando 100% online.' })
   }
 };
 AppState.activeClientId = AppState.clients.at(0).id;
@@ -234,22 +200,30 @@ AppState.activeClientId = AppState.clients.at(0).id;
 const RegimeLabels = { simples: 'Simples Nacional', hibrido: 'Simples Híbrido', presumido: 'Lucro Presumido', real: 'Lucro Real' };
 const fmtBRL = (v) => (isNaN(v) ? 0 : v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
-function loadSavedState() {
-  try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) { const p = JSON.parse(raw); if (p && p.clients && p.clients.length > 0) AppState = Object.assign({}, AppState, p); } } catch (e) {}
+function setAuthMode(mode) {
+  authMode = mode;
+  document.getElementById('tab-auth-login').classList.toggle('active', mode === 'login');
+  document.getElementById('tab-auth-signup').classList.toggle('active', mode === 'signup');
+  document.getElementById('auth-submit-btn').textContent = mode === 'login' ? 'Acessar Plataforma' : 'Criar Conta & Definir Senha';
 }
-function persistState() {
+async function handleForgotPassword() {
+  const email = (document.getElementById('login-email').value || '').trim();
+  if (!email) { alert('Digite seu e-mail no campo acima primeiro.'); return; }
+  if (supabaseClient) { await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin }); alert('Link de redefinição enviado para ' + email); }
+  else { alert('Conecte o Supabase para envio automático de e-mail de redefinição.'); }
+}
+function loadSavedState() { try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) { const p = JSON.parse(raw); if (p && p.clients && p.clients.length > 0) AppState = Object.assign({}, AppState, p); } } catch (e) {} }
+async function persistState() {
   const dot = document.getElementById('autosave-dot'), txt = document.getElementById('autosave-text');
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(AppState));
-    if (dot) dot.classList.remove('error');
-    if (txt) txt.textContent = 'Auto-Save Ativo';
-  } catch (e) {
-    if (dot) dot.classList.add('error');
-    if (txt) txt.textContent = 'Erro ao Salvar';
-  }
+    if (supabaseClient && AppState.userEmail) {
+      await supabaseClient.from('precifica_workspaces').upsert({ user_email: AppState.userEmail, state_json: AppState, updated_at: new Date().toISOString() }, { onConflict: 'user_email' });
+    }
+    if (dot) dot.classList.remove('error'); if (txt) txt.textContent = 'Auto-Save Ativo';
+  } catch (e) { if (dot) dot.classList.add('error'); if (txt) txt.textContent = 'Erro ao Salvar'; }
 }
 loadSavedState();
-
 function getClient() { return AppState.clients.find(c => c.id === AppState.activeClientId) || AppState.clients.at(0); }
 function getTab() { const c = getClient(); return c.tabs.find(t => t.id === c.activeTabId) || c.tabs.at(0); }
 function getRemainingDays(exp) { return exp ? Math.max(0, Math.ceil((exp - Date.now()) / 86400000)) : 0; }
@@ -261,9 +235,17 @@ function getPlanLabelText() {
   return 'GRATUITO';
 }
 
-document.getElementById('login-form').addEventListener('submit', (e) => {
+document.getElementById('login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = (document.getElementById('login-email').value || '').trim().toLowerCase();
+  const pass = document.getElementById('login-pass').value;
+  if (supabaseClient) {
+    const res = authMode === 'signup' ? await supabaseClient.auth.signUp({ email, password: pass }) : await supabaseClient.auth.signInWithPassword({ email, password: pass });
+    if (res.error) { alert('Erro de acesso: ' + res.error.message); return; }
+    if (authMode === 'signup') alert('Conta criada com sucesso! Bem-vindo ao PRECIFICA.');
+    const cloud = await supabaseClient.from('precifica_workspaces').select('state_json').eq('user_email', email).maybeSingle();
+    if (cloud.data && cloud.data.state_json) AppState = Object.assign({}, AppState, cloud.data.state_json);
+  }
   AppState.userEmail = email;
   const isAdm = ADMIN_EMAILS.map(x => x.toLowerCase()).includes(email);
   AppState.isAdmin = isAdm;
@@ -277,28 +259,26 @@ document.getElementById('login-form').addEventListener('submit', (e) => {
 });
 
 function enterDemo(mode) { AppState.isAdmin = false; AppState.planMode = mode; AppState.expiresAt = null; persistState(); document.getElementById('login-screen').classList.add('hidden'); syncHeaderUI(); showRegimeSelector(); }
-function logout() { document.getElementById('app-shell').classList.add('hidden'); document.getElementById('regime-screen').classList.add('hidden'); document.getElementById('login-screen').classList.remove('hidden'); }
+async function logout() { if (supabaseClient) await supabaseClient.auth.signOut(); document.getElementById('app-shell').classList.add('hidden'); document.getElementById('regime-screen').classList.add('hidden'); document.getElementById('login-screen').classList.remove('hidden'); }
 
 function toggleClientDropdown(e) {
   if (e) e.stopPropagation();
   const menu = document.getElementById('client-dropdown-menu');
   if (!menu.classList.contains('hidden')) { menu.classList.add('hidden'); return; }
-  menu.innerHTML = AppState.clients.map(c => `<div onclick="selectClient('${c.id}')" style="padding:8px 10px;border-radius:9px;cursor:pointer;font-size:12px;font-weight:${c.id===AppState.activeClientId?'800':'600'};background:${c.id===AppState.activeClientId?'#FEF3C7':'transparent'};display:flex;justify-content:space-between;"><span>${c.name}</span><span>${c.id===AppState.activeClientId?'✓':''}</span></div>`).join('') + `<div onclick="switchMenuSection('clientes')" style="padding:8px 10px;border-top:1px solid #E2E8F0;margin-top:4px;font-size:11px;font-weight:800;color:#B45309;cursor:pointer;">+ Gerenciar Carteira (100+)</div>`;
+  menu.innerHTML = AppState.clients.map(c => `<div onclick="selectClient('${c.id}')" style="padding:8px 10px;border-radius:9px;cursor:pointer;font-size:12px;font-weight:${c.id===AppState.activeClientId?'800':'600'};background:${c.id===AppState.activeClientId?'#FEF3C7':'transparent'};display:flex;justify-content:space-between;"><span>${c.name}</span><span>${c.id===AppState.activeClientId?'✓':''}</span></div>`).join('') + `<div onclick="document.getElementById('client-dropdown-menu').classList.add('hidden');switchMenuSection('clientes')" style="padding:8px 10px;border-top:1px solid #E2E8F0;margin-top:4px;font-size:11px;font-weight:800;color:#B45309;cursor:pointer;">+ Gerenciar Carteira (100+)</div>`;
   menu.classList.remove('hidden');
 }
 
 document.addEventListener('click', (e) => {
   const menu = document.getElementById('client-dropdown-menu'), btn = document.getElementById('client-dropdown-btn');
   if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target) && !btn.contains(e.target)) menu.classList.add('hidden');
-  if (AppState.expandedItemId && !e.target.closest('.ledger-row') && !e.target.closest('.add-item-trigger')) {
-    AppState.expandedItemId = null; if (AppState.section === 'cockpit') renderCurrentSection();
-  }
+  if (AppState.expandedItemId && !e.target.closest('.ledger-row') && !e.target.closest('.add-item-trigger')) { AppState.expandedItemId = null; if (AppState.section === 'cockpit') renderCurrentSection(); }
 });
-
 document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveStudyToVault(); }
   if (e.altKey && e.key.toLowerCase() === 'n') { e.preventDefault(); addItemSlot(true); }
 });
+
 function syncHeaderUI() {
   const pro = isUserPro(), label = getPlanLabelText();
   const bHome = document.getElementById('plan-badge-home'); if (bHome) { bHome.textContent = label; bHome.className = pro ? 'gold-card' : ''; }
@@ -309,7 +289,7 @@ function syncHeaderUI() {
   const admGroup = document.getElementById('admin-menu-group'); if (admGroup) AppState.isAdmin ? admGroup.classList.remove('hidden') : admGroup.classList.add('hidden');
   const img = document.getElementById('sidebar-logo-img'), fb = document.getElementById('sidebar-logo-fallback');
   if (AppState.office.logoDataUrl) { img.src = AppState.office.logoDataUrl; img.classList.remove('hidden'); fb.classList.add('hidden'); }
-  else { img.classList.add('hidden'); fb.classList.remove('hidden'); fb.textContent = (AppState.office.name || 'PR').slice(0, 2).toUpperCase(); }
+  else { img.classList.add('hidden'); fb.classList.remove('hidden'); }
   document.querySelectorAll('.pro-lock').forEach(el => pro ? el.classList.add('hidden') : el.classList.remove('hidden'));
 }
 
@@ -322,7 +302,6 @@ function selectRegime(regime) {
   const newTab = { id: 'tab_' + newId, title: `${Reflect.get(RegimeLabels, regime)} #${client.tabs.length + 1}`, regime, rbt12: 360000, anexo: 'anexo1', folha12: 50000, icmsIssRate: 18, fixedExpensePct: 12, cardFeePct: 3.5, mktFeePct: 16, mktFixedFee: 6, targetMargin: 20, monthlyVolume: 150, annualGrowthPct: 18, reformaYear: 2026, useReforma2026: regime === 'hibrido', dateFilter: { active: false, fromMonth: '', fromYear: '2026', toMonth: '', toYear: '2027' }, items: Array.of({ id: newId, name: 'Produto Principal', ncm: '8471.30.19', value: 100, supplierRegime: 'real', customIcmsCredit: '', mvaPct: 0, isInterstate: false, isExempt: false }) };
   client.tabs.push(newTab); client.activeTabId = newTab.id; AppState.expandedItemId = newId; persistState(); AppState.section = 'cockpit'; openWorkspaceDirect();
 }
-
 function toggleMobileNav() { document.getElementById('sidebar-nav').classList.toggle('open'); document.getElementById('mobile-nav-overlay').classList.toggle('hidden'); }
 function switchMenuSection(sec) {
   AppState.section = sec; document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
@@ -337,6 +316,8 @@ function toggleSheetForceMode() {
   if (btn) { btn.style.background = AppState.forceSheet ? '#0F172A' : '#FFF'; btn.style.color = AppState.forceSheet ? '#FBBF24' : '#0F172A'; }
   renderCurrentSection();
 }
+function openSaveAsModal() { if (window.innerWidth < 1024) { document.getElementById('sidebar-nav').classList.remove('open'); document.getElementById('mobile-nav-overlay').classList.add('hidden'); } document.getElementById('saveas-modal').classList.remove('hidden'); }
+function closeSaveAsModal() { document.getElementById('saveas-modal').classList.add('hidden'); }
 function renderCurrentSection() {
   syncHeaderUI(); renderTabsBar();
   const c = document.getElementById('view-container'), s = AppState.section;
@@ -356,19 +337,22 @@ function renderTabsBar() {
   el.innerHTML = client.tabs.map(t => `<div onclick="switchTab('${t.id}')" style="background:${t.id===client.activeTabId?'#0F172A':'#F1F5F9'};color:${t.id===client.activeTabId?'#FFF':'#475569'};">${t.title} <span onclick="closeTab('${t.id}',event)" style="margin-left:6px;opacity:0.7;">✕</span></div>`).join('');
 }
 function switchTab(id) { getClient().activeTabId = id; persistState(); renderCurrentSection(); }
-function closeTab(id, e) { e.stopPropagation(); const c = getClient(); c.tabs = c.tabs.filter(t => t.id !== id); if (c.tabs.length === 0) { showRegimeSelector(); return; } c.activeTabId = c.tabs.at(-1).id; persistState(); renderCurrentSection(); }
+function closeTab(id, e) {
+  e.stopPropagation(); const c = getClient(); c.tabs = c.tabs.filter(t => t.id !== id);
+  if (c.tabs.length === 0) { showRegimeSelector(); return; }
+  c.activeTabId = c.tabs.at(-1).id; persistState(); renderCurrentSection();
+}
 function updateTab(field, val) { Reflect.set(getTab(), field, val); persistState(); renderCurrentSection(); }
 function updateItem(id, field, val) { const it = getTab().items.find(i => i.id === id); if (it) { Reflect.set(it, field, val); persistState(); renderCurrentSection(); } }
 function addItemSlot(focusNew = false) {
   const t = getTab(); if (!isUserPro() && t.items.length >= 3) { openUpgradeModal(); return; }
-  const newId = Date.now();
-  t.items.push({ id: newId, name: `Insumo #${t.items.length + 1}`, ncm: '', value: 0, supplierRegime: 'simples', customIcmsCredit: '', mvaPct: 0, isInterstate: false, isExempt: false });
+  const newId = Date.now(); t.items.push({ id: newId, name: `Insumo #${t.items.length + 1}`, ncm: '', value: 0, supplierRegime: 'simples', customIcmsCredit: '', mvaPct: 0, isInterstate: false, isExempt: false });
   AppState.expandedItemId = newId; persistState(); renderCurrentSection();
   if (focusNew) setTimeout(() => { document.getElementById('inp-name-' + newId)?.focus(); }, 40);
 }
 function removeItemSlot(id) { const t = getTab(); if (t.items.length > 1) { t.items = t.items.filter(i => i.id !== id); persistState(); renderCurrentSection(); } }
 function toggleExpandItem(id, e) { if (e) e.stopPropagation(); AppState.expandedItemId = (AppState.expandedItemId === id) ? null : id; renderCurrentSection(); }
-function handleSheetEnter(e, id, isLast) { if (e.key === 'Enter') { e.preventDefault(); if (isLast) addItemSlot(true); else { const list = getTab().items; const idx = list.findIndex(x => x.id === id); if (idx >= 0 && idx < list.length - 1) document.getElementById('inp-name-' + list.at(idx + 1).id)?.focus(); } } }
+function handleSheetEnter(e, id, isLast) { if (e.key === 'Enter') { e.preventDefault(); if (isLast) addItemSlot(true); else { const list = getTab().items, idx = list.findIndex(x => x.id === id); if (idx >= 0 && idx < list.length - 1) document.getElementById('inp-name-' + list.at(idx + 1).id)?.focus(); } } }
 function buildCockpitHTML() {
   const client = getClient(), tab = getTab(), calc = TaxEngine.calculatePricing(tab), loja = calc.channels.loja;
   const isLoss = !loja.valid || loja.profit <= 0, battle = TaxEngine.compareAllRegimes(tab);
@@ -379,95 +363,23 @@ function buildCockpitHTML() {
 
   const paramsBar = `<div class="panel-box" style="padding:10px 14px;">
     <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="AppState.mobileParamsOpen=!AppState.mobileParamsOpen;renderCurrentSection();">
-      <strong style="font-size:11px;color:#0F172A;">⚙️ PARÂMETROS: ${Reflect.get(RegimeLabels, tab.regime).toUpperCase()} • MARGEM ${tab.targetMargin}%</strong>
-      <span class="mobile-only" style="font-size:11px;font-weight:800;color:#B45309;">${AppState.mobileParamsOpen ? 'Recolher ▴' : 'Ajustar ▾'}</span>
+      <strong style="font-size:11px;color:#0F172A;">PARÂMETROS: ${Reflect.get(RegimeLabels, tab.regime).toUpperCase()} • MARGEM ${tab.targetMargin}%</strong>
+      <span class="mobile-only" style="font-size:11px;font-weight:800;color:#B45309;">${AppState.mobileParamsOpen ? 'Recolher ▲' : 'Ajustar ▼'}</span>
     </div>
     <div class="${(!isDesktopOrSheet && !AppState.mobileParamsOpen) ? 'hidden' : ''}" style="margin-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;">
-      ${(tab.regime === 'simples' || tab.regime === 'hibrido') ? `<div><label class="field-lbl">RBT12 (12m)</label><input type="number" value="${tab.rbt12}" oninput="updateTab('rbt12',parseFloat(this.value)||0)" /></div><div><label class="field-lbl">Folha 12m</label><input type="number" value="${tab.folha12}" oninput="updateTab('folha12',parseFloat(this.value)||0)" /></div><div><label class="field-lbl">Anexo</label><select onchange="updateTab('anexo',this.value)"><option value="anexo1" ${tab.anexo==='anexo1'?'selected':''}>Anexo I</option><option value="anexo2" ${tab.anexo==='anexo2'?'selected':''}>Anexo II</option><option value="anexo3" ${tab.anexo==='anexo3'?'selected':''}>Anexo III</option><option value="anexo4" ${tab.anexo==='anexo4'?'selected':''}>Anexo IV</option><option value="anexo5" ${tab.anexo==='anexo5'?'selected':''}>Anexo V</option></select></div>` : `<div><label class="field-lbl">ICMS/ISS %</label><input type="number" step="0.1" value="${tab.icmsIssRate}" oninput="updateTab('icmsIssRate',parseFloat(this.value)||0)" /></div>`}
-      <div><label class="field-lbl">Desp. Fixas %</label><input type="number" step="0.1" value="${tab.fixedExpensePct}" oninput="updateTab('fixedExpensePct',parseFloat(this.value)||0)" /></div>
+      ${(tab.regime === 'simples' || tab.regime === 'hibrido') ? `<div><label class="field-lbl">RBT12</label><input type="number" value="${tab.rbt12}" oninput="updateTab('rbt12',parseFloat(this.value)||0)" /></div><div><label class="field-lbl">Folha 12m</label><input type="number" value="${tab.folha12}" oninput="updateTab('folha12',parseFloat(this.value)||0)" /></div><div><label class="field-lbl">Anexo</label><select onchange="updateTab('anexo',this.value)"><option value="anexo1" ${tab.anexo==='anexo1'?'selected':''}>Anexo I</option><option value="anexo2" ${tab.anexo==='anexo2'?'selected':''}>Anexo II</option><option value="anexo3" ${tab.anexo==='anexo3'?'selected':''}>Anexo III</option><option value="anexo4" ${tab.anexo==='anexo4'?'selected':''}>Anexo IV</option><option value="anexo5" ${tab.anexo==='anexo5'?'selected':''}>Anexo V</option></select></div>` : `<div><label class="field-lbl">ICMS/ISS %</label><input type="number" step="0.1" value="${tab.icmsIssRate}" oninput="updateTab('icmsIssRate',parseFloat(this.value)||0)" /></div>`}
+      <div><label class="field-lbl">Fixas %</label><input type="number" step="0.1" value="${tab.fixedExpensePct}" oninput="updateTab('fixedExpensePct',parseFloat(this.value)||0)" /></div>
       <div><label class="field-lbl">Cartão %</label><input type="number" step="0.1" value="${tab.cardFeePct}" oninput="updateTab('cardFeePct',parseFloat(this.value)||0)" /></div>
       <div><label class="field-lbl">Vol. Mês</label><input type="number" value="${tab.monthlyVolume}" oninput="updateTab('monthlyVolume',parseInt(this.value)||1)" /></div>
-      <div><label class="field-lbl" style="color:#B45309;">Lucro Alvo %</label><input type="number" step="0.5" value="${tab.targetMargin}" oninput="updateTab('targetMargin',parseFloat(this.value)||0)" style="background:#FFFBEB;border-color:#FCD34D;" /></div>
-    </div>
-  </div>`;
+      <div><label class="field-lbl" style="color:#B45309;">Lucro %</label><input type="number" step="0.5" value="${tab.targetMargin}" oninput="updateTab('targetMargin',parseFloat(this.value)||0)" style="background:#FFFBEB;border-color:#FCD34D;" /></div>
+    </div></div>`;
 
-  const searchBar = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
-    <div style="flex:1;min-width:190px;position:relative;"><input type="text" value="${AppState.searchQuery}" oninput="AppState.searchQuery=this.value;renderCurrentSection();" placeholder="🔍 Buscar insumo por nome ou NCM..." style="padding-left:10px;background:#FFF;" /></div>
-    <span style="font-size:11px;font-weight:800;color:#0D9488;">${filtered.length} itens • Custo Líq: ${fmtBRL(calc.totalNetCost)}</span>
-  </div>`;
+  const searchBar = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;"><div style="flex:1;min-width:190px;"><input type="text" value="${AppState.searchQuery}" oninput="AppState.searchQuery=this.value;renderCurrentSection();" placeholder="Buscar insumo por nome ou NCM..." style="background:#FFF;" /></div><span style="font-size:11px;font-weight:800;color:#0D9488;">${filtered.length} itens • Custo Líq: ${fmtBRL(calc.totalNetCost)}</span></div>`;
+  let itemsView = isDesktopOrSheet ? `<div class="sheet-table-wrap"><table class="pro-sheet"><thead><tr><th>#</th><th>Produto / Insumo</th><th>NCM</th><th>Custo (R$)</th><th>Fornecedor</th><th>ICMS%</th><th>MVA%</th><th>Líq. Real</th><th>Ação</th></tr></thead><tbody>${filtered.map((it, idx) => `<tr class="${it.isExempt?'neutral-row':''}"><td style="font-weight:700;color:#64748B;width:28px;">${idx+1}</td><td><input id="inp-name-${it.id}" type="text" value="${it.name}" onchange="updateItem(${it.id},'name',this.value)" /></td><td style="width:95px;"><input type="text" value="${it.ncm||''}" onchange="updateItem(${it.id},'ncm',this.value)" /></td><td style="width:105px;"><input type="number" step="0.01" value="${it.value}" oninput="updateItem(${it.id},'value',parseFloat(this.value)||0)" style="color:#0F766E;font-weight:800;" /></td><td style="width:110px;"><select onchange="updateItem(${it.id},'supplierRegime',this.value)"><option value="simples" ${it.supplierRegime==='simples'?'selected':''}>Simples</option><option value="presumido" ${it.supplierRegime==='presumido'?'selected':''}>Presumido</option><option value="real" ${it.supplierRegime==='real'?'selected':''}>Lucro Real</option></select></td><td style="width:75px;"><input type="number" value="${it.customIcmsCredit}" oninput="updateItem(${it.id},'customIcmsCredit',this.value)" placeholder="Auto" /></td><td style="width:75px;"><input type="number" value="${it.mvaPct||0}" onkeydown="handleSheetEnter(event,${it.id},${idx===filtered.length-1})" oninput="updateItem(${it.id},'mvaPct',parseFloat(this.value)||0)" /></td><td style="font-weight:800;color:#0D9488;white-space:nowrap;">${fmtBRL(it.netCost)}</td><td style="white-space:nowrap;"><button type="button" onclick="updateItem(${it.id},'isExempt',${!it.isExempt})" style="padding:4px 7px;border-radius:6px;border:none;font-size:10px;font-weight:800;background:${it.isExempt?'#334155':'#E2E8F0'};color:${it.isExempt?'#FFF':'#334155'};">${it.isExempt?'Isento':'Trib'}</button> ${tab.items.length>1?`<button type="button" onclick="removeItemSlot(${it.id})" style="border:none;background:none;color:#EF4444;font-weight:800;margin-left:4px;">✕</button>`:''}</td></tr>`).join('')}</tbody></table></div>`
+    : `<div class="ledger-wrap">${filtered.map((it, idx) => { const open = AppState.expandedItemId === it.id; return `<div class="ledger-row ${it.isExempt?'neutral-row':''}"><div class="ledger-summary" onclick="toggleExpandItem(${it.id}, event)"><div style="overflow:hidden;flex:1;"><span class="ledger-summary-title">#${idx+1} • ${it.name}</span><span class="ledger-summary-sub">Base: ${fmtBRL(it.value)} ${it.ncm?'• NCM '+it.ncm:''}</span></div><div style="text-align:right;white-space:nowrap;"><strong style="font-size:12.5px;color:#0D9488;">${fmtBRL(it.netCost)}</strong><span style="font-size:10px;color:#64748B;display:block;">${open?'Recolher ▲':'Editar ▼'}</span></div></div>${open ? `<div class="ledger-expanded" onclick="event.stopPropagation()"><div class="grid-2" style="margin-bottom:6px;"><div><label class="field-lbl">Nome</label><input id="inp-name-${it.id}" type="text" value="${it.name}" onchange="updateItem(${it.id},'name',this.value)" /></div><div><label class="field-lbl">NCM</label><input type="text" value="${it.ncm||''}" onchange="updateItem(${it.id},'ncm',this.value)" /></div></div><div class="grid-2" style="margin-bottom:6px;"><div><label class="field-lbl">Custo (R$)</label><input type="number" step="0.01" value="${it.value}" oninput="updateItem(${it.id},'value',parseFloat(this.value)||0)" /></div><div><label class="field-lbl">Fornecedor</label><select onchange="updateItem(${it.id},'supplierRegime',this.value)"><option value="simples" ${it.supplierRegime==='simples'?'selected':''}>Simples</option><option value="presumido" ${it.supplierRegime==='presumido'?'selected':''}>Presumido</option><option value="real" ${it.supplierRegime==='real'?'selected':''}>Lucro Real</option></select></div></div><div class="grid-2" style="margin-bottom:8px;"><div><label class="field-lbl">ICMS %</label><input type="number" value="${it.customIcmsCredit}" oninput="updateItem(${it.id},'customIcmsCredit',this.value)" placeholder="Auto" /></div><div><label class="field-lbl">MVA/ST %</label><input type="number" value="${it.mvaPct||0}" oninput="updateItem(${it.id},'mvaPct',parseFloat(this.value)||0)" /></div></div><div style="display:flex;justify-content:space-between;align-items:center;"><button type="button" onclick="updateItem(${it.id},'isExempt',${!it.isExempt})" style="padding:6px 10px;border-radius:8px;border:none;font-size:11px;font-weight:700;background:#E2E8F0;">${it.isExempt?'Isento':'Tributado'}</button><div style="display:flex;gap:6px;">${tab.items.length>1?`<button type="button" onclick="removeItemSlot(${it.id})" style="padding:6px 10px;border-radius:8px;border:none;background:#FEE2E2;color:#DC2626;font-size:11px;font-weight:700;">Excluir</button>`:''}<button type="button" onclick="addItemSlot(true)" class="gold-card add-item-trigger" style="padding:6px 12px;border-radius:8px;font-size:11px;font-weight:800;">Próximo ↵</button></div></div></div>` : ''}</div>`; }).join('')}</div>`;
 
-  let itemsView = '';
-  if (isDesktopOrSheet) {
-    const rows = filtered.map((it, idx) => `<tr class="${it.isExempt?'neutral-row':''}">
-      <td style="font-weight:700;color:#64748B;width:28px;">${idx+1}</td>
-      <td><input id="inp-name-${it.id}" type="text" value="${it.name}" onchange="updateItem(${it.id},'name',this.value)" /></td>
-      <td style="width:95px;"><input type="text" value="${it.ncm||''}" onchange="updateItem(${it.id},'ncm',this.value)" placeholder="0000.00" /></td>
-      <td style="width:105px;"><input type="number" step="0.01" value="${it.value}" oninput="updateItem(${it.id},'value',parseFloat(this.value)||0)" style="color:#0F766E;font-weight:800;" /></td>
-      <td style="width:110px;"><select onchange="updateItem(${it.id},'supplierRegime',this.value)"><option value="simples" ${it.supplierRegime==='simples'?'selected':''}>Simples</option><option value="presumido" ${it.supplierRegime==='presumido'?'selected':''}>Presumido</option><option value="real" ${it.supplierRegime==='real'?'selected':''}>Lucro Real</option></select></td>
-      <td style="width:75px;"><input type="number" value="${it.customIcmsCredit}" oninput="updateItem(${it.id},'customIcmsCredit',this.value)" placeholder="Auto" /></td>
-      <td style="width:75px;"><input type="number" value="${it.mvaPct||0}" onkeydown="handleSheetEnter(event,${it.id},${idx===filtered.length-1})" oninput="updateItem(${it.id},'mvaPct',parseFloat(this.value)||0)" /></td>
-      <td style="font-weight:800;color:#0D9488;white-space:nowrap;">${fmtBRL(it.netCost)}</td>
-      <td style="white-space:nowrap;"><button type="button" onclick="updateItem(${it.id},'isExempt',${!it.isExempt})" style="padding:4px 7px;border-radius:6px;border:none;font-size:10px;font-weight:800;background:${it.isExempt?'#334155':'#E2E8F0'};color:${it.isExempt?'#FFF':'#334155'};">${it.isExempt?'Isento':'Trib'}</button> ${tab.items.length>1?`<button type="button" onclick="removeItemSlot(${it.id})" style="border:none;background:none;color:#EF4444;font-weight:800;margin-left:4px;">✕</button>`:''}</td>
-    </tr>`).join('');
-    itemsView = `<div class="sheet-table-wrap"><table class="pro-sheet"><thead><tr><th>#</th><th>Produto / Insumo</th><th>NCM</th><th>Custo (R$)</th><th>Fornecedor</th><th>ICMS%</th><th>MVA%</th><th>Líq. Real</th><th>Ação</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-  } else {
-    const ledgerRows = filtered.map((it, idx) => {
-      const open = AppState.expandedItemId === it.id;
-      return `<div class="ledger-row ${it.isExempt?'neutral-row':''}">
-        <div class="ledger-summary" onclick="toggleExpandItem(${it.id}, event)">
-          <div style="overflow:hidden;flex:1;"><span class="ledger-summary-title">#${idx+1} • ${it.name}</span><span class="ledger-summary-sub">Base: ${fmtBRL(it.value)} ${it.ncm?'• NCM '+it.ncm:''}</span></div>
-          <div style="text-align:right;white-space:nowrap;"><strong style="font-size:12.5px;color:#0D9488;">${fmtBRL(it.netCost)}</strong><span style="font-size:10px;color:#64748B;display:block;">${open?'Recolher ▴':'Editar ▾'}</span></div>
-        </div>
-        ${open ? `<div class="ledger-expanded" onclick="event.stopPropagation()">
-          <div class="grid-2" style="margin-bottom:6px;"><div><label class="field-lbl">Nome do Produto</label><input id="inp-name-${it.id}" type="text" value="${it.name}" onchange="updateItem(${it.id},'name',this.value)" /></div><div><label class="field-lbl">NCM</label><input type="text" value="${it.ncm||''}" onchange="updateItem(${it.id},'ncm',this.value)" /></div></div>
-          <div class="grid-2" style="margin-bottom:6px;"><div><label class="field-lbl">Custo Base (R$)</label><input type="number" step="0.01" value="${it.value}" oninput="updateItem(${it.id},'value',parseFloat(this.value)||0)" /></div><div><label class="field-lbl">Fornecedor</label><select onchange="updateItem(${it.id},'supplierRegime',this.value)"><option value="simples" ${it.supplierRegime==='simples'?'selected':''}>Simples</option><option value="presumido" ${it.supplierRegime==='presumido'?'selected':''}>Presumido</option><option value="real" ${it.supplierRegime==='real'?'selected':''}>Lucro Real</option></select></div></div>
-          <div class="grid-2" style="margin-bottom:8px;"><div><label class="field-lbl">Créd. ICMS %</label><input type="number" value="${it.customIcmsCredit}" oninput="updateItem(${it.id},'customIcmsCredit',this.value)" placeholder="Auto" /></div><div><label class="field-lbl">MVA / ST %</label><input type="number" value="${it.mvaPct||0}" oninput="updateItem(${it.id},'mvaPct',parseFloat(this.value)||0)" /></div></div>
-          <div style="display:flex;justify-content:space-between;align-items:center;"><button type="button" onclick="updateItem(${it.id},'isExempt',${!it.isExempt})" style="padding:6px 10px;border-radius:8px;border:none;font-size:11px;font-weight:700;background:#E2E8F0;">${it.isExempt?'Isento':'Tributado'}</button>
-            <div style="display:flex;gap:6px;">${tab.items.length>1?`<button type="button" onclick="removeItemSlot(${it.id})" style="padding:6px 10px;border-radius:8px;border:none;background:#FEE2E2;color:#DC2626;font-size:11px;font-weight:700;">Excluir</button>`:''}<button type="button" onclick="addItemSlot(true)" class="gold-card add-item-trigger" style="padding:6px 12px;border-radius:8px;font-size:11px;font-weight:800;">Próximo ↵</button></div>
-          </div>
-        </div>` : ''}
-      </div>`;
-    }).join('');
-    itemsView = `<div class="ledger-wrap">${ledgerRows}</div>`;
-  }
-
-  return `${ChartsUI.renderOfficeLetterhead(AppState.office, client, tab.title)} ${paramsBar}
-    <div class="sheet-layout ${AppState.forceSheet ? '' : 'auto-responsive'}">
-      <div>${searchBar} ${itemsView}
-        <button type="button" onclick="addItemSlot(true)" class="add-item-trigger" style="width:100%;margin-top:8px;padding:10px;border-radius:12px;border:2px dashed #CBD5E1;background:#FFF;font-weight:800;font-size:12px;color:#334155;cursor:pointer;">+ Adicionar Insumo (Enter)</button>
-      </div>
-      <div>
-        <div class="panel-box ${isLoss ? 'loss-card' : 'gold-card'}">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
-            <div><span style="font-size:10px;font-weight:800;opacity:0.85;">PREÇO IDEAL DE VENDA</span>
-            <h2 style="font-size:28px;font-weight:800;">${loja.valid ? fmtBRL(loja.price) : 'Inviável'}</h2></div>
-            <button type="button" onclick="openShareModal('single')" style="padding:7px 11px;border-radius:10px;border:1px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.2);color:#FFF;font-size:11px;font-weight:700;">Exportar ↗</button>
-          </div>
-          <div class="grid-3" style="padding-top:8px;border-top:1px solid rgba(255,255,255,0.25);font-size:11px;">
-            <div><span>Lucro Líq.</span><strong>${loja.valid ? fmtBRL(loja.profit) : '-'}</strong></div>
-            <div><span>Tributos</span><strong>${loja.valid ? fmtBRL(loja.taxVal) : '-'}</strong></div>
-            <div><span>Markup</span><strong>${loja.valid ? loja.markup.toFixed(2)+'x' : '-'}</strong></div>
-          </div>
-        </div>
-        <div class="panel-box" style="background:#0F172A;color:#F8FAFC;border:none;">
-          <p style="font-size:10px;font-weight:800;color:#FBBF24;margin-bottom:6px;">⚔️ BATALHA DOS 4 REGIMES</p>
-          <div class="grid-2" style="margin-bottom:10px;">
-            ${battle.map(b => `<div style="padding:7px;border-radius:9px;background:${b.regime===bestReg?'rgba(217,119,6,0.25)':'#1E293B'};border:1px solid ${b.regime===bestReg?'#D97706':'#334155'};">
-              <span style="font-size:9px;color:#94A3B8;display:block;">${Reflect.get(RegimeLabels, b.regime)} ${b.regime===bestReg?'🏆':''}</span>
-              <strong style="font-size:12px;color:${b.regime===bestReg?'#FBBF24':'#FFF'};">${b.valid ? fmtBRL(b.price) : 'Inviável'}</strong>
-            </div>`).join('')}
-          </div>
-          <p style="font-size:10px;font-weight:800;color:#2DD4BF;margin-bottom:4px;">📋 MEMÓRIA DE CÁLCULO</p>
-          ${calc.taxBreakdown.map(t => `<div style="display:flex;justify-content:space-between;font-size:11px;color:#CBD5E1;"><span>• ${t.label}</span><span>${(t.rate*100).toFixed(2)}%</span></div>`).join('')}
-        </div>
-      </div>
-    </div>
-    <div class="mobile-floating-bar">
-      <div><span style="font-size:9px;opacity:0.9;display:block;">PREÇO IDEAL • LUCRO ${loja.valid?fmtBRL(loja.profit):'-'}</span><strong style="font-size:17px;">${loja.valid ? fmtBRL(loja.price) : 'Inviável'}</strong></div>
-      <button type="button" onclick="openShareModal('single')" style="padding:7px 13px;border-radius:10px;border:none;background:#FFF;color:#0F172A;font-size:11px;font-weight:800;">Exportar ↗</button>
-    </div>`;
+  return `${ChartsUI.renderOfficeLetterhead(AppState.office, client, tab.title)} ${paramsBar}<div class="sheet-layout ${AppState.forceSheet ? '' : 'auto-responsive'}"><div>${searchBar} ${itemsView}<button type="button" onclick="addItemSlot(true)" class="add-item-trigger" style="width:100%;margin-top:8px;padding:10px;border-radius:12px;border:2px dashed #CBD5E1;background:#FFF;font-weight:800;font-size:12px;color:#334155;cursor:pointer;">+ Adicionar Insumo (Enter)</button></div><div><div class="panel-box ${isLoss ? 'loss-card' : 'gold-card'}"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;"><div><span style="font-size:10px;font-weight:800;opacity:0.85;">PREÇO IDEAL DE VENDA</span><h2 style="font-size:28px;font-weight:800;">${loja.valid ? fmtBRL(loja.price) : 'Inviável'}</h2></div><button type="button" onclick="openShareModal('single')" style="padding:7px 11px;border-radius:10px;border:1px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.2);color:#FFF;font-size:11px;font-weight:700;">Exportar ↗</button></div><div class="grid-3" style="padding-top:8px;border-top:1px solid rgba(255,255,255,0.25);font-size:11px;"><div><span>Lucro Líq.</span><strong>${loja.valid ? fmtBRL(loja.profit) : '-'}</strong></div><div><span>Tributos</span><strong>${loja.valid ? fmtBRL(loja.taxVal) : '-'}</strong></div><div><span>Markup</span><strong>${loja.valid ? loja.markup.toFixed(2)+'x' : '-'}</strong></div></div></div><div class="panel-box" style="background:#0F172A;color:#F8FAFC;border:none;"><p style="font-size:10px;font-weight:800;color:#FBBF24;margin-bottom:6px;">BATALHA DOS 4 REGIMES</p><div class="grid-2" style="margin-bottom:10px;">${battle.map(b => `<div style="padding:7px;border-radius:9px;background:${b.regime===bestReg?'rgba(217,119,6,0.25)':'#1E293B'};border:1px solid ${b.regime===bestReg?'#D97706':'#334155'};"><span style="font-size:9px;color:#94A3B8;display:block;">${Reflect.get(RegimeLabels, b.regime)} ${b.regime===bestReg?'★':''}</span><strong style="font-size:12px;color:${b.regime===bestReg?'#FBBF24':'#FFF'};">${b.valid ? fmtBRL(b.price) : 'Inviável'}</strong></div>`).join('')}</div><p style="font-size:10px;font-weight:800;color:#2DD4BF;margin-bottom:4px;">MEMÓRIA DE CÁLCULO</p>${calc.taxBreakdown.map(t => `<div style="display:flex;justify-content:space-between;font-size:11px;color:#CBD5E1;"><span>• ${t.label}</span><span>${(t.rate*100).toFixed(2)}%</span></div>`).join('')}</div></div></div><div class="mobile-floating-bar"><div><span style="font-size:9px;opacity:0.9;display:block;">PREÇO IDEAL • LUCRO ${loja.valid?fmtBRL(loja.profit):'-'}</span><strong style="font-size:17px;">${loja.valid ? fmtBRL(loja.price) : 'Inviável'}</strong></div><button type="button" onclick="openShareModal('single')" style="padding:7px 13px;border-radius:10px;border:none;background:#FFF;color:#0F172A;font-size:11px;font-weight:800;">Exportar ↗</button></div>`;
 }
-
 function adminToggleSales(e) { AppState.adminConfig.salesEnabled = e; persistState(); renderCurrentSection(); }
 function adminGrantDays(subId, d) {
   const s = AppState.adminConfig.subscribers.find(x => x.id === subId); if (!s) return;
@@ -480,12 +392,11 @@ function adminRevokeAccess(subId) { const s = AppState.adminConfig.subscribers.f
 function buildAdminHTML() {
   const cfg = AppState.adminConfig, subs = cfg.subscribers, totalPrem = subs.filter(s => s.planMode !== 'free').length, expSoon = subs.filter(s => s.planMode === 'premium_avulso' && getRemainingDays(s.expiresAt) <= 15).length;
   const rows = subs.map(s => {
-    const d = getRemainingDays(s.expiresAt);
-    const badge = s.planMode === 'premium_recorrente' ? '<span style="padding:3px 8px;border-radius:99px;background:#FEF3C7;color:#92400E;font-size:10px;font-weight:800;">PREMIUM</span>' : (s.planMode === 'premium_avulso' && d > 0 ? `<span style="padding:3px 8px;border-radius:99px;background:#DBEAFE;color:#1E40AF;font-size:10px;font-weight:800;">PREMIUM ${d}d</span>` : '<span style="padding:3px 8px;border-radius:99px;background:#F1F5F9;color:#475569;font-size:10px;font-weight:700;">GRATUITO</span>');
+    const d = getRemainingDays(s.expiresAt), badge = s.planMode === 'premium_recorrente' ? '<span style="padding:3px 8px;border-radius:99px;background:#FEF3C7;color:#92400E;font-size:10px;font-weight:800;">PREMIUM</span>' : (s.planMode === 'premium_avulso' && d > 0 ? `<span style="padding:3px 8px;border-radius:99px;background:#DBEAFE;color:#1E40AF;font-size:10px;font-weight:800;">PREMIUM ${d}d</span>` : '<span style="padding:3px 8px;border-radius:99px;background:#F1F5F9;color:#475569;font-size:10px;font-weight:700;">GRATUITO</span>');
     return `<div style="padding:10px;border-radius:12px;border:1px solid #E2E8F0;margin-bottom:8px;background:#F8FAFC;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><div><strong style="font-size:12px;">${s.name}</strong><span style="display:block;font-size:10px;color:#64748B;">${s.email}</span></div>${badge}</div><div style="display:flex;gap:5px;flex-wrap:wrap;"><button type="button" onclick="adminGrantDays('${s.id}',30)" style="padding:5px 9px;border-radius:7px;border:none;background:#0D9488;color:#FFF;font-size:10px;font-weight:800;">+30d</button><button type="button" onclick="adminGrantDays('${s.id}',180)" style="padding:5px 9px;border-radius:7px;border:none;background:#0F172A;color:#FFF;font-size:10px;font-weight:800;">+180d</button><button type="button" onclick="adminGrantDays('${s.id}',365)" class="gold-card" style="padding:5px 9px;border-radius:7px;font-size:10px;font-weight:800;">+365d</button><button type="button" onclick="adminRevokeAccess('${s.id}')" style="padding:5px 9px;border-radius:7px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:10px;font-weight:700;">Zerar</button></div></div>`;
   }).join('');
   const logs = cfg.systemLogs.map(l => `<div style="padding:8px 10px;border-radius:9px;margin-bottom:5px;font-size:11px;font-weight:600;background:#F8FAFC;border-left:3px solid #D97706;">${l.msg}</div>`).join('');
-  return `<div class="grid-3" style="margin-bottom:12px;"><div class="panel-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><strong style="font-size:11px;">1. VENDAS</strong><label class="switch"><input type="checkbox" ${cfg.salesEnabled?'checked':''} onchange="adminToggleSales(this.checked)"><span class="slider"></span></label></div><p style="font-size:11px;font-weight:700;color:${cfg.salesEnabled?'#0D9488':'#DC2626'};">${cfg.salesEnabled?'🟢 Checkout Ativo':'🔴 Vendas Pausadas'}</p></div><div class="panel-box gold-card"><strong style="font-size:11px;display:block;margin-bottom:6px;">2. RADAR</strong><div class="grid-3"><div><span style="font-size:9px;">Total</span><strong>${subs.length}</strong></div><div><span style="font-size:9px;">PRO</span><strong>${totalPrem}</strong></div><div><span style="font-size:9px;">Venc.</span><strong>${expSoon}</strong></div></div></div><div class="panel-box"><strong style="font-size:11px;display:block;margin-bottom:6px;">🛡️ ALERTAS</strong>${logs}</div></div><div class="panel-box"><strong style="font-size:12px;display:block;margin-bottom:8px;">3. GESTÃO DE CADASTROS & TEMPO CUMULATIVO</strong>${rows}</div>`;
+  return `<div class="grid-3" style="margin-bottom:12px;"><div class="panel-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><strong style="font-size:11px;">1. VENDAS</strong><label class="switch"><input type="checkbox" ${cfg.salesEnabled?'checked':''} onchange="adminToggleSales(this.checked)"><span class="slider"></span></label></div><p style="font-size:11px;font-weight:700;color:${cfg.salesEnabled?'#0D9488':'#DC2626'};">${cfg.salesEnabled?'Checkout Ativo':'Vendas Pausadas'}</p></div><div class="panel-box gold-card"><strong style="font-size:11px;display:block;margin-bottom:6px;">2. RADAR</strong><div class="grid-3"><div><span style="font-size:9px;">Total</span><strong>${subs.length}</strong></div><div><span style="font-size:9px;">PRO</span><strong>${totalPrem}</strong></div><div><span style="font-size:9px;">Venc.</span><strong>${expSoon}</strong></div></div></div><div class="panel-box"><strong style="font-size:11px;display:block;margin-bottom:6px;">ALERTAS</strong>${logs}</div></div><div class="panel-box"><strong style="font-size:12px;display:block;margin-bottom:8px;">3. GESTÃO DE CADASTROS & TEMPO CUMULATIVO</strong>${rows}</div>`;
 }
 function parseMonthInput(val, def) {
   if (!val) return def;
@@ -509,10 +420,10 @@ function buildVisao360HTML() {
   const eY = df.active ? (parseInt(df.toYear) || sY) : 2027, eM = df.active ? parseMonthInput(df.toMonth, 12) : 12;
   const series = TaxEngine.simulateDateRange(tab, sY, sM, eY, eM), sum = (a, k) => a.reduce((x, y) => x + Reflect.get(y, k), 0);
   const rev = sum(series, 'revenue'), tax = sum(series, 'tax'), prof = sum(series, 'profit');
-  const pill = df.active ? `${String(sM).padStart(2,'0')}/${sY} → ${String(eM).padStart(2,'0')}/${eY}` : 'Contínuo Inteligente';
-  return `${ChartsUI.renderOfficeLetterhead(AppState.office, client, `Visão 360° • ${pill}`)}
+  const pill = df.active ? `${String(sM).padStart(2,'0')}/${sY} -> ${String(eM).padStart(2,'0')}/${eY}` : 'Contínuo Inteligente';
+  return `${ChartsUI.renderOfficeLetterhead(AppState.office, client, `Visão 360 • ${pill}`)}
     <div class="grid-4" style="margin-bottom:12px;"><div class="panel-box"><label class="field-lbl">Receita (${series.length}m)</label><strong style="font-size:17px;">${fmtBRL(rev)}</strong></div><div class="panel-box gold-card"><label class="field-lbl" style="color:#FEF3C7;">Lucro Líquido</label><strong style="font-size:17px;">${fmtBRL(prof)}</strong></div><div class="panel-box"><label class="field-lbl">Tributos</label><strong style="font-size:17px;color:#DC2626;">${fmtBRL(tax)}</strong></div><div class="panel-box"><label class="field-lbl">Média Mensal</label><strong style="font-size:17px;color:#0D9488;">${fmtBRL(prof / (series.length || 1))}</strong></div></div>
-    <div class="grid-2"><div class="panel-box"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px;"><strong style="font-size:12px;">EVOLUÇÃO CONTÍNUA</strong><div style="display:flex;gap:5px;">${df.active ? `<button type="button" onclick="resetSmartPeriod()" style="padding:5px 8px;border-radius:8px;border:1px solid #CBD5E1;background:#FFF;font-size:10px;font-weight:800;">↺ Inteligente</button>` : ''}<button type="button" onclick="togglePeriodDrawer()" style="padding:5px 9px;border-radius:8px;border:1px solid #CBD5E1;background:#F8FAFC;font-size:10px;font-weight:800;">📅 Período: ${pill} ▾</button></div></div>
+    <div class="grid-2"><div class="panel-box"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px;"><strong style="font-size:12px;">EVOLUÇÃO CONTÍNUA</strong><div style="display:flex;gap:5px;">${df.active ? `<button type="button" onclick="resetSmartPeriod()" style="padding:5px 8px;border-radius:8px;border:1px solid #CBD5E1;background:#FFF;font-size:10px;font-weight:800;">↺ Inteligente</button>` : ''}<button type="button" onclick="togglePeriodDrawer()" style="padding:5px 9px;border-radius:8px;border:1px solid #CBD5E1;background:#F8FAFC;font-size:10px;font-weight:800;">Período: ${pill} ▼</button></div></div>
     ${AppState.periodDrawerOpen ? `<div style="padding:10px;border-radius:12px;background:#F8FAFC;border:1px solid #CBD5E1;margin-bottom:10px;"><div class="grid-2"><div><label class="field-lbl">De: Mês</label><input list="months-list" id="df-from-month" value="${df.fromMonth}" placeholder="Jan" /></div><div><label class="field-lbl">De: Ano *</label><input list="years-list" id="df-from-year" value="${df.fromYear}" placeholder="2006" /></div></div><div class="grid-2"><div><label class="field-lbl">Até: Mês</label><input list="months-list" id="df-to-month" value="${df.toMonth}" placeholder="Dez" /></div><div><label class="field-lbl">Até: Ano **</label><input list="years-list" id="df-to-year" value="${df.toYear}" placeholder="2033" /></div></div><button type="button" onclick="applyCustomPeriod()" class="gold-card" style="width:100%;padding:8px;border-radius:8px;font-size:11px;font-weight:800;">Aplicar Amostragem</button></div>` : ''}
     ${ChartsUI.renderCleanProjectionChart(series)}</div>
     <div class="panel-box"><strong style="font-size:12px;display:block;margin-bottom:10px;">COMPOSIÇÃO</strong>${ChartsUI.renderDonut(Array.of({ label: 'Custos', val: Math.max(0, rev - tax - prof), color: '#0D9488' }, { label: 'Impostos', val: tax, color: '#334155' }, { label: 'Lucro', val: Math.max(0, prof), color: '#D97706' }), fmtBRL(rev), `${series.length}m`)}</div></div>`;
@@ -521,13 +432,13 @@ function buildReformaHTML() {
   const tab = getTab(), years = Array.from({ length: 8 }, (_, i) => 2026 + i), curYear = tab.reformaYear || 2026, firstIt = tab.items.at(0);
   const calc = TaxEngine.calculatePricing(tab, curYear), loja = calc.channels.loja;
   const yearPills = years.map(y => `<button type="button" onclick="updateTab('reformaYear', ${y})" style="padding:7px 12px;border-radius:10px;border:none;font-size:11px;font-weight:800;background:${y===curYear?'#D97706':'#F1F5F9'};color:${y===curYear?'#FFF':'#334155'};">${y}</button>`).join('');
-  return `<div class="panel-box"><strong style="font-size:13px;display:block;margin-bottom:8px;">📈 SIMULADOR DA REFORMA TRIBUTÁRIA (2026–2033)</strong><div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;">${yearPills}</div><p style="font-size:11px;font-weight:700;color:#4338CA;margin-bottom:10px;">Fase ${curYear}: ${calc.refLabel}</p>
+  return `<div class="panel-box"><strong style="font-size:13px;display:block;margin-bottom:8px;">SIMULADOR DA REFORMA TRIBUTÁRIA (2026-2033)</strong><div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;">${yearPills}</div><p style="font-size:11px;font-weight:700;color:#4338CA;margin-bottom:10px;">Fase ${curYear}: ${calc.refLabel}</p>
     <div class="grid-3" style="background:#F8FAFC;padding:10px;border-radius:12px;"><div><label class="field-lbl">Custo Base Item #1 (R$)</label><input type="number" value="${firstIt?firstIt.value:100}" oninput="if(getTab().items.at(0))updateItem(getTab().items.at(0).id,'value',parseFloat(this.value)||0)" /></div><div><label class="field-lbl">Margem Alvo (%)</label><input type="number" value="${tab.targetMargin}" oninput="updateTab('targetMargin',parseFloat(this.value)||0)" /></div><div><label class="field-lbl">ICMS / ISS (%)</label><input type="number" value="${tab.icmsIssRate}" oninput="updateTab('icmsIssRate',parseFloat(this.value)||0)" /></div></div></div>
     <div class="grid-3"><div class="panel-box"><label class="field-lbl">Preço Base (2026)</label><strong style="font-size:19px;">${fmtBRL(calc.frozenPrice)}</strong></div><div class="panel-box gold-card"><label class="field-lbl" style="color:#FEF3C7;">Novo Preço Ideal (${curYear})</label><strong style="font-size:19px;">${fmtBRL(loja.price)}</strong></div><div class="panel-box ${calc.noRepriceProfit < loja.profit ? 'loss-card' : ''}"><label class="field-lbl" style="color:#FFF;">Lucro SEM Re-precificar</label><strong style="font-size:19px;">${fmtBRL(calc.noRepriceProfit)}</strong></div></div>
     <div class="panel-box"><strong style="font-size:12px;display:block;margin-bottom:8px;">ÍNDICES & TRIBUTOS (${curYear})</strong><div class="grid-3" style="margin-bottom:10px;background:#F8FAFC;padding:10px;border-radius:12px;"><div><label class="field-lbl">Divisor</label><strong>${loja.divisor.toFixed(4)}</strong></div><div><label class="field-lbl">Multiplicador</label><strong>${loja.markup.toFixed(2)}x</strong></div><div><label class="field-lbl">Mark-Up %</label><strong>${((loja.markup - 1) * 100).toFixed(1)}%</strong></div></div>${calc.taxBreakdown.map(t => `<div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid #F1F5F9;"><span>${t.label}</span><strong>${(t.rate*100).toFixed(2)}%</strong></div>`).join('')}</div>`;
 }
 function buildCalculadorasHTML() {
-  return `<div class="grid-2"><div class="panel-box"><strong style="font-size:13px;display:block;margin-bottom:8px;">🔢 Calculadora DIFAL</strong><label class="field-lbl">Valor Operação (R$)</label><input type="number" id="calc-difal-val" value="1000" oninput="runQuickCalcs()" /><div class="grid-2"><div><label class="field-lbl">Alíq. Inter %</label><input type="number" id="calc-difal-inter" value="7" oninput="runQuickCalcs()" /></div><div><label class="field-lbl">Alíq. Interna %</label><input type="number" id="calc-difal-intra" value="17" oninput="runQuickCalcs()" /></div></div><div style="padding:10px;border-radius:10px;background:#F0FDFA;font-size:12px;font-weight:800;color:#0F766E;" id="res-difal">DIFAL Estimado: R$ 100,00</div></div><div class="panel-box"><strong style="font-size:13px;display:block;margin-bottom:8px;">🔄 Markup Reverso</strong><label class="field-lbl">Preço Praticado (R$)</label><input type="number" id="calc-rev-price" value="200" oninput="runQuickCalcs()" /><label class="field-lbl">Custo + Impostos (R$)</label><input type="number" id="calc-rev-cost" value="145" oninput="runQuickCalcs()" /><div style="padding:10px;border-radius:10px;background:#FFFBEB;font-size:12px;font-weight:800;color:#B45309;" id="res-rev">Margem Líquida: 27,50% (R$ 55,00)</div></div></div>`;
+  return `<div class="grid-2"><div class="panel-box"><strong style="font-size:13px;display:block;margin-bottom:8px;">Calculadora DIFAL</strong><label class="field-lbl">Valor Operação (R$)</label><input type="number" id="calc-difal-val" value="1000" oninput="runQuickCalcs()" /><div class="grid-2"><div><label class="field-lbl">Alíq. Inter %</label><input type="number" id="calc-difal-inter" value="7" oninput="runQuickCalcs()" /></div><div><label class="field-lbl">Alíq. Interna %</label><input type="number" id="calc-difal-intra" value="17" oninput="runQuickCalcs()" /></div></div><div style="padding:10px;border-radius:10px;background:#F0FDFA;font-size:12px;font-weight:800;color:#0F766E;" id="res-difal">DIFAL Estimado: R$ 100,00</div></div><div class="panel-box"><strong style="font-size:13px;display:block;margin-bottom:8px;">Markup Reverso</strong><label class="field-lbl">Preço Praticado (R$)</label><input type="number" id="calc-rev-price" value="200" oninput="runQuickCalcs()" /><label class="field-lbl">Custo + Impostos (R$)</label><input type="number" id="calc-rev-cost" value="145" oninput="runQuickCalcs()" /><div style="padding:10px;border-radius:10px;background:#FFFBEB;font-size:12px;font-weight:800;color:#B45309;" id="res-rev">Margem Líquida: 27,50% (R$ 55,00)</div></div></div>`;
 }
 function runQuickCalcs() {
   const v = parseFloat(document.getElementById('calc-difal-val')?.value) || 0, inter = parseFloat(document.getElementById('calc-difal-inter')?.value) || 0, intra = parseFloat(document.getElementById('calc-difal-intra')?.value) || 0;
@@ -537,7 +448,7 @@ function runQuickCalcs() {
 }
 function buildClientesHTML() {
   const list = AppState.clients.map(c => `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:12px;border:1px solid ${c.id===AppState.activeClientId?'#D97706':'#E2E8F0'};background:${c.id===AppState.activeClientId?'#FFFBEB':'#FFF'};margin-bottom:8px;"><div><strong style="font-size:13px;">${c.name}</strong><span style="display:block;font-size:11px;color:#64748B;">CNPJ: ${c.cnpj || '-'} • UF: ${c.uf}</span></div><button type="button" onclick="selectClient('${c.id}')" style="padding:7px 12px;border-radius:9px;border:none;background:#0F172A;color:#FFF;font-size:11px;font-weight:700;">${c.id===AppState.activeClientId?'Ativo ✓':'Abrir'}</button></div>`).join('');
-  return `<div class="panel-box"><strong style="font-size:14px;display:block;margin-bottom:10px;">🏢 CARTEIRA MULTI-EMPRESAS (${AppState.clients.length})</strong><div class="grid-3" style="margin-bottom:10px;"><input type="text" id="new-cli-name" placeholder="Razão Social" /><input type="text" id="new-cli-cnpj" placeholder="CNPJ" /><button type="button" onclick="addNewClient()" class="gold-card" style="border-radius:9px;font-weight:800;font-size:12px;margin-bottom:4px;">+ Cadastrar</button></div>${list}</div>`;
+  return `<div class="panel-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><strong style="font-size:14px;">CARTEIRA MULTI-EMPRESAS (${AppState.clients.length})</strong><button type="button" onclick="switchMenuSection('cockpit')" style="padding:6px 11px;border-radius:9px;border:1px solid #CBD5E1;background:#F8FAFC;font-size:11px;font-weight:800;cursor:pointer;">← Voltar à Operação</button></div><div class="grid-3" style="margin-bottom:10px;"><input type="text" id="new-cli-name" placeholder="Razão Social" /><input type="text" id="new-cli-cnpj" placeholder="CNPJ" /><button type="button" onclick="addNewClient()" class="gold-card" style="border-radius:9px;font-weight:800;font-size:12px;margin-bottom:4px;">+ Cadastrar</button></div>${list}</div>`;
 }
 function addNewClient() {
   if (!isUserPro() && AppState.clients.length >= 1) { openUpgradeModal(); return; }
@@ -545,19 +456,16 @@ function addNewClient() {
   if (!name) return;
   const nc = defaultClient(); nc.name = name; nc.cnpj = cnpj; AppState.clients.push(nc); AppState.activeClientId = nc.id; persistState(); switchMenuSection('cockpit');
 }
-  return `<div class="panel-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><strong style="font-size:14px;">🏢 CARTEIRA MULTI-EMPRESAS (${AppState.clients.length})</strong><button type="button" onclick="switchMenuSection('cockpit')" style="padding:6px 11px;border-radius:9px;border:1px solid #CBD5E1;background:#F8FAFC;font-size:11px;font-weight:800;cursor:pointer;">← Voltar à Operação</button></div><div class="grid-3" style="margin-bottom:10px;"><input type="text" id="new-cli-name" placeholder="Razão Social" /><input type="text" id="new-cli-cnpj" placeholder="CNPJ" /><button type="button" onclick="addNewClient()" class="gold-card" style="border-radius:9px;font-weight:800;font-size:12px;margin-bottom:4px;">+ Cadastrar</button></div>${list}</div>`;
-
 function selectClient(id) { AppState.activeClientId = id; document.getElementById('client-dropdown-menu')?.classList.add('hidden'); persistState(); switchMenuSection('cockpit'); }
-
 function buildPagamentosHTML() {
   const client = getClient(), rows = client.payments.map((p, idx) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border-bottom:1px solid #F1F5F9;"><div><strong style="font-size:13px;display:block;">${p.name}</strong><span style="font-size:11px;color:#64748B;">Taxa: </span><input type="number" step="0.1" value="${p.fee}" onchange="updatePayFee(${idx}, parseFloat(this.value)||0)" style="width:70px;display:inline-block;padding:4px;margin:0;" /> %</div><label class="switch"><input type="checkbox" ${p.active?'checked':''} onchange="togglePayActive(${idx}, this.checked)"><span class="slider"></span></label></div>`).join('');
-  return `<div class="panel-box"><strong style="font-size:14px;display:block;margin-bottom:8px;">💳 MEIOS DE RECEBIMENTO (${client.name})</strong>${rows}</div>`;
+  return `<div class="panel-box"><strong style="font-size:14px;display:block;margin-bottom:8px;">MEIOS DE RECEBIMENTO (${client.name})</strong>${rows}</div>`;
 }
 function updatePayFee(idx, val) { const c = getClient(); c.payments.at(idx).fee = val; if (c.payments.at(idx).id === 'cred1') getTab().cardFeePct = val; if (c.payments.at(idx).id === 'mkt') getTab().mktFeePct = val; persistState(); }
 function togglePayActive(idx, val) { getClient().payments.at(idx).active = val; persistState(); }
 function buildCofreHTML() {
-  const client = getClient(), list = (client.vault || []).map((v, i) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:12px;border:1px solid #E2E8F0;margin-bottom:8px;"><div><strong style="font-size:13px;">📄 ${v.label}</strong><span style="display:block;font-size:11px;color:#64748B;">Salvo em ${v.date}</span></div><div style="display:flex;gap:6px;"><button type="button" onclick="restoreFromVault(${i})" style="padding:7px 12px;border-radius:9px;border:none;background:#0F172A;color:#FFF;font-size:11px;font-weight:700;">Abrir</button><button type="button" onclick="deleteFromVault(${i})" style="padding:7px 10px;border-radius:9px;border:none;background:#FEE2E2;color:#DC2626;font-size:11px;font-weight:700;">✕</button></div></div>`).join('') || '<p style="font-size:12px;color:#64748B;">Nenhum arquivo salvo ainda. Clique em "💾 Salvar Arquivo" no topo para guardar um estudo.</p>';
-  return `<div class="panel-box"><strong style="font-size:14px;display:block;margin-bottom:10px;">📂 ARQUIVOS SALVOS (${client.name})</strong>${list}</div>`;
+  const client = getClient(), list = (client.vault || []).map((v, i) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:12px;border:1px solid #E2E8F0;margin-bottom:8px;"><div><strong style="font-size:13px;">${v.label}</strong><span style="display:block;font-size:11px;color:#64748B;">Salvo em ${v.date}</span></div><div style="display:flex;gap:6px;"><button type="button" onclick="restoreFromVault(${i})" style="padding:7px 12px;border-radius:9px;border:none;background:#0F172A;color:#FFF;font-size:11px;font-weight:700;">Abrir</button><button type="button" onclick="deleteFromVault(${i})" style="padding:7px 10px;border-radius:9px;border:none;background:#FEE2E2;color:#DC2626;font-size:11px;font-weight:700;">✕</button></div></div>`).join('') || '<p style="font-size:12px;color:#64748B;">Nenhum arquivo salvo ainda. Abra o menu -> "Salvar como" para guardar um estudo.</p>';
+  return `<div class="panel-box"><strong style="font-size:14px;display:block;margin-bottom:10px;">ARQUIVOS SALVOS (${client.name})</strong>${list}</div>`;
 }
 function saveStudyToVault() {
   const client = getClient(), label = prompt('Nome do arquivo para salvar:', `${getTab().title} - ${new Date().toLocaleDateString('pt-BR')}`);
@@ -571,12 +479,12 @@ function restoreFromVault(idx) {
 function deleteFromVault(idx) { const client = getClient(); client.vault.splice(idx, 1); persistState(); renderCurrentSection(); }
 function buildEscritorioHTML() {
   const o = AppState.office;
-  return `<div class="panel-box" style="max-width:540px;"><strong style="font-size:14px;display:block;margin-bottom:12px;">⚙️ IDENTIDADE DO ESCRITÓRIO</strong><label class="field-lbl">Nome</label><input type="text" value="${o.name}" oninput="AppState.office.name=this.value;persistState();syncHeaderUI();" /><div class="grid-2"><div><label class="field-lbl">CRC</label><input type="text" value="${o.crc}" oninput="AppState.office.crc=this.value;persistState();" /></div><div><label class="field-lbl">Telefone</label><input type="text" value="${o.phone}" oninput="AppState.office.phone=this.value;persistState();" /></div></div><label class="field-lbl">Logomarca</label><input type="file" accept="image/*" onchange="handleLogoUpload(event)" /></div>`;
+  return `<div class="panel-box" style="max-width:540px;"><strong style="font-size:14px;display:block;margin-bottom:12px;">IDENTIDADE DO ESCRITÓRIO</strong><label class="field-lbl">Nome</label><input type="text" value="${o.name}" oninput="AppState.office.name=this.value;persistState();syncHeaderUI();" /><div class="grid-2"><div><label class="field-lbl">CRC</label><input type="text" value="${o.crc}" oninput="AppState.office.crc=this.value;persistState();" /></div><div><label class="field-lbl">Telefone</label><input type="text" value="${o.phone}" oninput="AppState.office.phone=this.value;persistState();" /></div></div><label class="field-lbl">Logomarca</label><input type="file" accept="image/*" onchange="handleLogoUpload(event)" /></div>`;
 }
 function handleLogoUpload(e) { const file = e.target.files?.item(0); if (!file) return; const r = new FileReader(); r.onload = (ev) => { AppState.office.logoDataUrl = ev.target.result; persistState(); renderCurrentSection(); }; r.readAsDataURL(file); }
 function handleXMLUpload(event) { const file = event.target.files?.item(0); if (!file) return; const r = new FileReader(); r.onload = (e) => { const p = TaxEngine.parseNFeXML(e.target.result); if (!p.length) { alert('XML vazio.'); return; } getTab().items = !isUserPro() ? p.slice(0, 3) : p; persistState(); renderCurrentSection(); }; r.readAsText(file); }
 function handleCSVUpload(event) { const file = event.target.files?.item(0); if (!file) return; const r = new FileReader(); r.onload = (e) => { const p = TaxEngine.parseCSVSheet(e.target.result); if (!p.length) { alert('CSV inválido.'); return; } getTab().items = !isUserPro() ? p.slice(0, 3) : p; persistState(); renderCurrentSection(); }; r.readAsText(file); }
-let shareScope = 'single';
+let shareScope = 'single', deferredInstallPrompt = null;
 function openShareModal(sc) { shareScope = sc; document.getElementById('share-modal').classList.remove('hidden'); }
 function closeShareModal() { document.getElementById('share-modal').classList.add('hidden'); }
 function executeShare(fmt) {
@@ -594,7 +502,7 @@ function downloadFile(content, filename, type) { const a = document.createElemen
 function openUpgradeModal() {
   const cfg = AppState.adminConfig, box = document.getElementById('upgrade-actions-box');
   if (!cfg.salesEnabled) { document.getElementById('upgrade-modal-title').textContent = 'Assinaturas Pausadas'; document.getElementById('upgrade-modal-desc').textContent = cfg.pausedMessage; box.classList.add('hidden'); }
-  else { document.getElementById('upgrade-modal-title').textContent = 'Assinar ou Adicionar Tempo Premium'; document.getElementById('upgrade-modal-desc').textContent = 'Carteira ilimitada, Simples Híbrido, Presumido, Lucro Real, Reforma 2026–2033 e Laudo PDF com sua Logomarca.'; box.classList.remove('hidden'); }
+  else { document.getElementById('upgrade-modal-title').textContent = 'Assinar ou Adicionar Tempo Premium'; document.getElementById('upgrade-modal-desc').textContent = 'Carteira ilimitada, Simples Híbrido, Presumido, Lucro Real, Reforma 2026-2033 e Laudo PDF com sua Logomarca.'; box.classList.remove('hidden'); }
   document.getElementById('upgrade-modal').classList.remove('hidden');
 }
 function closeUpgradeModal() { document.getElementById('upgrade-modal').classList.add('hidden'); }
@@ -612,20 +520,10 @@ function openLegalModal(type) {
   document.getElementById('legal-modal').classList.remove('hidden');
 }
 function closeLegalModal() { document.getElementById('legal-modal').classList.add('hidden'); }
-let sheetZoomLevel = 1.0;
-function applySheetZoom() {
-  const wrap = document.querySelector('.sheet-table-wrap') || document.getElementById('view-container');
-  const lbl = document.getElementById('sheet-zoom-label');
-  if (wrap) {
-    wrap.style.zoom = sheetZoomLevel;
-  }
-  if (lbl) lbl.textContent = Math.round(sheetZoomLevel * 100) + '%';
-}
-function changeSheetZoom(delta) {
-  sheetZoomLevel = Math.min(1.5, Math.max(0.5, Number((sheetZoomLevel + delta).toFixed(2))));
-  applySheetZoom();
-}
-function resetSheetZoom() {
-  sheetZoomLevel = 1.0;
-  applySheetZoom();
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(() => {}); }
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstallPrompt = e; document.getElementById('btn-install-app')?.classList.remove('hidden'); document.getElementById('sidebar-install-btn')?.classList.remove('hidden'); });
+async function installPWA() {
+  if (!deferredInstallPrompt) { alert('Para instalar: no Chrome/Android toque nos 3 pontinhos e em "Instalar aplicativo"; no iPhone/Safari toque em Compartilhar e "Adicionar à Tela de Início".'); return; }
+  deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; deferredInstallPrompt = null;
+  document.getElementById('btn-install-app')?.classList.add('hidden'); document.getElementById('sidebar-install-btn')?.classList.add('hidden');
 }
