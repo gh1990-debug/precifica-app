@@ -139,7 +139,7 @@ function updateTabField(field, val) {
 }
 
 function handleXMLUpload(event) {
-  const file = event.target.files;
+  const file = event.target.files[0];
   if (!file) return;
   const reader = new FileReader();
   reader.onload = (e) => {
@@ -174,14 +174,13 @@ function renderWorkspace() {
   const loja = calc.channels.loja;
   const isLoss = !loja.valid || loja.profit <= 0;
 
-  // COLUNA 1: PARÂMETROS FISCAIS & OPERACIONAIS
   const col1HTML = `
     <div class="cockpit-col">
       <div class="panel-box">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
           <strong style="font-size:12px;color:#0F172A;">1. PARÂMETROS (${RegimeLabels[tab.regime].toUpperCase()})</strong>
         </div>
-        <label style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;background:#EEF2FF;color:#4338CA;padding:7px 10px;border-radius:10px;margin-bottom:10px;cursor:pointer;">
+        <label style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;background:#EEF2FF;color:#4338CA;padding:8px 10px;border-radius:10px;margin-bottom:10px;cursor:pointer;">
           <input type="checkbox" style="width:auto;margin:0;" ${tab.useReforma2026 ? 'checked' : ''} onchange="updateTabField('useReforma2026', this.checked)" />
           Simular Reforma 2026 (CBS/IBS)
         </label>
@@ -216,12 +215,11 @@ function renderWorkspace() {
     </div>
   `;
 
-  // COLUNA 2: COMPOSIÇÃO DE CUSTOS & ENGENHARIA FISCAL POR ITEM
   const itemsHTML = calc.processedItems.map((item) => `
-    <div class="${item.isExempt ? 'neutral-slot' : ''}" style="padding:12px;border-radius:14px;border:1px solid #CBD5E1;margin-bottom:10px;background:#FFF;">
+    <div class="${item.isExempt ? 'neutral-slot' : ''}" style="padding:14px;border-radius:16px;border:1px solid #E2E8F0;margin-bottom:10px;background:#FFF;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">
         <input type="text" value="${item.name}" onchange="updateItem(${item.id}, 'name', this.value)" style="font-weight:700;border:none;background:transparent;padding:2px;margin:0;flex:1;" />
-        <button onclick="updateItem(${item.id}, 'isExempt', ${!item.isExempt})" style="padding:4px 8px;border-radius:8px;border:none;font-size:10px;font-weight:700;background:${item.isExempt ? '#334155' : '#F1F5F9'};color:${item.isExempt ? '#FFF' : '#475569'};">
+        <button onclick="updateItem(${item.id}, 'isExempt', ${!item.isExempt})" style="padding:5px 9px;border-radius:8px;border:none;font-size:10px;font-weight:700;background:${item.isExempt ? '#334155' : '#F1F5F9'};color:${item.isExempt ? '#FFF' : '#475569'};">
           ${item.isExempt ? '⚪ Isento' : 'Tributável'}
         </button>
         ${tab.items.length > 1 ? `<button onclick="removeItemSlot(${item.id})" style="border:none;background:none;color:#EF4444;font-weight:800;">✕</button>` : ''}
@@ -269,19 +267,22 @@ function renderWorkspace() {
         </div>
         ${calc.hasSimplesSupplierWarning ? `<div style="padding:8px 10px;border-radius:10px;background:#FFFBEB;border:1px solid #F59E0B;color:#92400E;font-size:11px;font-weight:700;margin-bottom:10px;">⚠️ Fornecedor Simples reduz crédito no Lucro Real.</div>` : ''}
         ${itemsHTML}
-        <button onclick="addItemSlot()" style="width:100%;padding:11px;border-radius:12px;border:2px dashed #CBD5E1;background:transparent;color:#475569;font-weight:700;font-size:12px;">
+        <button onclick="addItemSlot()" style="width:100%;padding:12px;border-radius:12px;border:2px dashed #CBD5E1;background:transparent;color:#475569;font-weight:700;font-size:12px;">
           + Adicionar Linha de Custo
         </button>
       </div>
     </div>
   `;
-  // COLUNA 3: RESULTADOS EM OURO, CANAIS, BATALHA DE REGIMES E AUDITORIA
   const battleList = isCont ? TaxEngine.compareAllRegimes(tab) : [];
-  const bestPrice = battleList.filter(b => b.valid).sort((a, b) => a.price - b.price)?.regime;
+  const bestPrice = battleList.filter(b => b.valid).sort((a, b) => a.price - b.price)[0]?.regime;
+
+  const costPct = loja.valid && loja.price > 0 ? Math.min(100, (calc.totalNetCost / loja.price) * 100) : 0;
+  const taxPct = loja.valid && loja.price > 0 ? Math.min(100, (loja.taxVal / loja.price) * 100) : 0;
+  const profPct = loja.valid && loja.price > 0 ? Math.max(0, 100 - costPct - taxPct) : 0;
 
   const auditoriaHTML = isCont ? `
     <div class="panel-box" style="background:#0F172A;color:#F8FAFC;border:none;">
-      <p style="font-weight:800;color:#FBBF24;font-size:11px;margin-bottom:8px;">⚔️ BATALHA DE REGIMES (MENOR PREÇO COMPETITIVO)</p>
+      <p style="font-weight:800;color:#FBBF24;font-size:11px;margin-bottom:8px;">⚔️ BATALHA DE REGIMES (MENOR PREÇO)</p>
       <div class="grid-2" style="margin-bottom:12px;">
         ${battleList.map(b => `
           <div style="padding:8px;border-radius:10px;background:${b.regime === bestPrice ? 'rgba(245,158,11,0.22)' : '#1E293B'};border:1px solid ${b.regime === bestPrice ? '#F59E0B' : '#334155'};">
@@ -290,50 +291,68 @@ function renderWorkspace() {
           </div>
         `).join('')}
       </div>
-
       <p style="font-weight:800;color:#2DD4BF;font-size:11px;margin-bottom:6px;">📋 MEMÓRIA DE CÁLCULO AUDITÁVEL</p>
       <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span>Custo Bruto:</span><span>${fmtBRL(calc.totalBaseCost)}</span></div>
       <div style="display:flex;justify-content:space-between;font-size:11px;color:#2DD4BF;margin-bottom:4px;"><span>(-) Créditos Entrada:</span><span>- ${fmtBRL(calc.totalCredits)}</span></div>
       <div style="display:flex;justify-content:space-between;font-size:11px;color:#FB7185;margin-bottom:6px;"><span>(+) DIFAL / ST Entrada:</span><span>+ ${fmtBRL(calc.totalExtraTax)}</span></div>
       ${calc.taxBreakdown.map(t => `<div style="display:flex;justify-content:space-between;font-size:11px;color:#CBD5E1;margin-bottom:3px;"><span>• ${t.label}</span><span>${(t.rate * 100).toFixed(2)}%</span></div>`).join('')}
       <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:#FBBF24;border-top:1px solid #334155;padding-top:6px;margin-top:6px;">
-        <span>Carga Efetiva Saída / Markup:</span><span>${((calc.exitTaxRate + calc.externalIvaRate) * 100).toFixed(2)}% • ${loja.markup.toFixed(2)}x</span>
+        <span>Carga Efetiva / Markup:</span><span>${((calc.exitTaxRate + calc.externalIvaRate) * 100).toFixed(2)}% • ${loja.markup.toFixed(2)}x</span>
       </div>
     </div>` : '';
 
   const col3HTML = `
     <div class="cockpit-col">
       <div class="panel-box ${isLoss ? 'loss-card' : 'gold-card'}">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
           <div>
             <span style="font-size:10px;font-weight:800;opacity:0.85;">3. PREÇO IDEAL (LOJA / PIX)</span>
-            <h2 style="font-size:32px;font-weight:800;margin-top:2px;">${loja.valid ? fmtBRL(loja.price) : 'Inviável'}</h2>
+            <h2 style="font-size:34px;font-weight:800;margin-top:2px;">${loja.valid ? fmtBRL(loja.price) : 'Inviável'}</h2>
           </div>
-          <button onclick="openShareModal('single')" style="padding:7px 11px;border-radius:10px;border:none;background:rgba(255,255,255,0.22);color:#FFF;font-size:11px;font-weight:700;">
-            Compartilhar ↗
-          </button>
+          <button onclick="openShareModal('single')" style="padding:8px 13px;border-radius:12px;border:1px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.18);color:#FFF;font-size:11px;font-weight:700;">Compartilhar ↗</button>
         </div>
-        <div class="grid-3" style="padding-top:10px;border-top:1px solid rgba(255,255,255,0.25);font-size:11px;">
-          <div><span style="opacity:0.85;display:block;">Lucro Líq.</span><strong style="font-size:14px;">${loja.valid ? fmtBRL(loja.profit) : 'Prejuízo'}</strong></div>
-          <div><span style="opacity:0.85;display:block;">Impostos</span><strong style="font-size:14px;">${loja.valid ? fmtBRL(loja.taxVal) : '-'}</strong></div>
-          <div><span style="opacity:0.85;display:block;">Markup</span><strong style="font-size:14px;">${loja.valid ? loja.markup.toFixed(2) + 'x' : '-'}</strong></div>
+        ${loja.valid ? `
+          <div style="margin-bottom:14px;">
+            <div style="height:8px;width:100%;background:rgba(0,0,0,0.2);border-radius:99px;overflow:hidden;display:flex;">
+              <div style="width:${costPct}%;background:#2DD4BF;"></div>
+              <div style="width:${taxPct}%;background:#0F172A;"></div>
+              <div style="width:${profPct}%;background:#FEF08A;"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:10px;margin-top:5px;font-weight:600;">
+              <span>● Custo ${costPct.toFixed(0)}%</span><span>● Imposto ${taxPct.toFixed(0)}%</span><span>● Lucro ${profPct.toFixed(0)}%</span>
+            </div>
+          </div>` : ''}
+        <div class="grid-3" style="padding-top:12px;border-top:1px solid rgba(255,255,255,0.25);font-size:11px;">
+          <div><span style="opacity:0.85;display:block;">Lucro Líq.</span><strong style="font-size:15px;">${loja.valid ? fmtBRL(loja.profit) : 'Prejuízo'}</strong></div>
+          <div><span style="opacity:0.85;display:block;">Impostos</span><strong style="font-size:15px;">${loja.valid ? fmtBRL(loja.taxVal) : '-'}</strong></div>
+          <div><span style="opacity:0.85;display:block;">Markup</span><strong style="font-size:15px;">${loja.valid ? loja.markup.toFixed(2) + 'x' : '-'}</strong></div>
         </div>
       </div>
-
       <div class="panel-box">
-        <strong style="display:block;font-size:11px;color:#64748B;margin-bottom:8px;">PREÇO POR CANAL (MESMA MARGEM LÍQUIDA)</strong>
+        <strong style="display:block;font-size:11px;color:#64748B;margin-bottom:10px;">PREÇO POR CANAL (MESMA MARGEM)</strong>
         <div class="grid-2">
-          <div style="padding:10px;border-radius:12px;background:#F8FAFC;border:1px solid #E2E8F0;">
-            <span style="font-size:10px;font-weight:700;color:#475569;display:block;">Site / Cartão (+3,5%)</span>
-            <span class="gold-text" style="font-size:15px;">${calc.channels.site.valid ? fmtBRL(calc.channels.site.price) : 'Inviável'}</span>
+          <div style="padding:12px;border-radius:14px;background:#F8FAFC;border:1px solid #E2E8F0;">
+            <span style="font-size:10px;font-weight:700;color:#475569;display:block;margin-bottom:3px;">Site / Cartão (+3,5%)</span>
+            <span class="gold-text" style="font-size:16px;">${calc.channels.site.valid ? fmtBRL(calc.channels.site.price) : 'Inviável'}</span>
           </div>
-          <div style="padding:10px;border-radius:12px;background:#F8FAFC;border:1px solid #E2E8F0;">
-            <span style="font-size:10px;font-weight:700;color:#475569;display:block;">Marketplace (${tab.mktFeePct}%+R$${tab.mktFixedFee})</span>
-            <span class="gold-text" style="font-size:15px;">${calc.channels.marketplace.valid ? fmtBRL(calc.channels.marketplace.price) : 'Inviável'}</span>
+          <div style="padding:12px;border-radius:14px;background:#F8FAFC;border:1px solid #E2E8F0;">
+            <span style="font-size:10px;font-weight:700;color:#475569;display:block;margin-bottom:3px;">Marketplace (${tab.mktFeePct}%+R$${tab.mktFixedFee})</span>
+            <span class="gold-text" style="font-size:16px;">${calc.channels.marketplace.valid ? fmtBRL(calc.channels.marketplace.price) : 'Inviável'}</span>
           </div>
         </div>
       </div>
       ${auditoriaHTML}
+    </div>
+
+    <div class="mobile-floating-bar">
+      <div>
+        <span style="font-size:10px;color:#94A3B8;display:block;font-weight:700;">PREÇO IDEAL LOJA</span>
+        <strong style="font-size:18px;color:#FBBF24;">${loja.valid ? fmtBRL(loja.price) : 'Inviável'}</strong>
+      </div>
+      <div style="text-align:right;">
+        <span style="font-size:10px;color:#94A3B8;display:block;">Lucro: <strong style="color:#2DD4BF;">${loja.valid ? fmtBRL(loja.profit) : '-'}</strong></span>
+        <button onclick="openShareModal('single')" style="margin-top:2px;padding:4px 10px;border-radius:8px;border:none;background:#F59E0B;color:#0F172A;font-size:11px;font-weight:800;">Enviar ↗</button>
+      </div>
     </div>
   `;
 
