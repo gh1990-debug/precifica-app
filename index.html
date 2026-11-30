@@ -4,131 +4,161 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>PRECIFICA | Inteligência Tributária</title>
-  <script src="https://tailwindcss.com"></script>
-  <link rel="stylesheet" href="style.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: #F1F5F9; color: #0F172A; min-height: 100vh; }
+    .hidden { display: none !important; }
+    #login-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    #login-screen > div { background: #FFF; width: 100%; max-width: 400px; padding: 32px 24px; border-radius: 28px; box-shadow: 0 20px 40px rgba(15,23,42,0.08); text-align: center; }
+    #login-screen h1 { font-size: 30px; font-weight: 800; margin: 10px 0 6px; }
+    #login-screen p { font-size: 13px; color: #64748B; margin-bottom: 22px; }
+    #login-screen input { width: 100%; padding: 14px; margin-bottom: 12px; border-radius: 14px; border: 1px solid #CBD5E1; background: #F8FAFC; font-size: 14px; }
+    #login-screen button { width: 100%; padding: 14px; border-radius: 14px; border: none; font-weight: 700; font-size: 14px; margin-bottom: 10px; cursor: pointer; }
+    #login-form button { background: #0F172A; color: #FFF; }
+    #regime-screen { min-height: 100vh; display: flex; flex-direction: column; justify-content: space-between; padding: 24px 18px; }
+    #regime-screen header { display: flex; justify-content: space-between; align-items: center; max-width: 500px; width: 100%; margin: 0 auto; }
+    #regime-screen main { max-width: 420px; width: 100%; margin: auto; text-align: center; }
+    #regime-screen h2 { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+    #regime-screen main > p { font-size: 13px; color: #64748B; margin-bottom: 24px; }
+    #regime-screen main > div { display: flex; flex-direction: column; gap: 14px; }
+    .regime-btn { width: 100%; padding: 22px 20px; border-radius: 22px; border: none; cursor: pointer; text-align: center; position: relative; box-shadow: 0 8px 20px rgba(15,23,42,0.08); transition: transform 0.15s; }
+    .regime-btn:active { transform: scale(0.97); }
+    .regime-btn span:first-of-type { display: block; font-size: 18px; font-weight: 800; margin-bottom: 4px; }
+    .regime-btn span:last-of-type { display: block; font-size: 12px; opacity: 0.85; }
+    .tone-1 { background: linear-gradient(135deg, #E2E8F0, #CBD5E1); color: #0F172A; }
+    .tone-2 { background: linear-gradient(135deg, #64748B, #475569); color: #FFF; }
+    .tone-3 { background: linear-gradient(135deg, #334155, #1E293B); color: #FFF; }
+    .tone-4 { background: linear-gradient(135deg, #0F172A, #020617); color: #FFF; }
+    .pro-lock { position: absolute; top: 12px; right: 14px; background: #F59E0B; color: #0F172A; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 99px; }
+    #workspace-screen header { background: #FFF; padding: 12px 16px; border-bottom: 1px solid #E2E8F0; position: sticky; top: 0; z-index: 20; }
+    #workspace-screen header > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; max-width: 1000px; margin: 0 auto 8px; }
+    #tabs-container { display: flex; gap: 6px; overflow-x: auto; flex: 1; }
+    #tabs-container > div { padding: 8px 12px; border-radius: 12px; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; background: #F1F5F9; }
+    #workspace-body { max-width: 1000px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: 1fr; gap: 16px; }
+    #workspace-body > div > div { background: #FFF; padding: 18px; border-radius: 22px; border: 1px solid #E2E8F0; margin-bottom: 14px; }
+    #workspace-body input, #workspace-body select { width: 100%; padding: 11px; border-radius: 12px; border: 1px solid #CBD5E1; background: #F8FAFC; font-size: 14px; margin: 4px 0 10px; }
+    .gold-card { background: linear-gradient(135deg, #D97706, #F59E0B, #B45309) !important; color: #FFF !important; border: none !important; box-shadow: 0 12px 26px rgba(217,119,6,0.28) !important; }
+    .gold-text { color: #D97706; font-weight: 800; }
+    .loss-card { background: linear-gradient(135deg, #DC2626, #991B1B) !important; color: #FFF !important; }
+    .neutral-slot { background: #F1F5F9 !important; opacity: 0.85; }
+    #side-drawer { position: fixed; top: 0; left: 0; width: 270px; height: 100vh; background: #FFF; z-index: 50; padding: 24px; box-shadow: 10px 0 30px rgba(0,0,0,0.18); display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.25s; }
+    .-translate-x-full { transform: translateX(-105%); }
+    #drawer-overlay, #share-modal, #upgrade-modal { position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 40; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    #share-modal > div, #upgrade-modal > div { background: #FFF; padding: 26px; border-radius: 24px; max-width: 380px; width: 100%; }
+  </style>
 </head>
-<body class="min-h-screen flex flex-col">
-
-  <section id="login-screen" class="min-h-screen flex items-center justify-center p-6">
-    <div class="w-full max-w-md bg-white rounded-3xl p-8 shadow-xl border border-slate-100">
-      <div class="text-center mb-8">
-        <span class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase bg-slate-100 text-slate-700 mb-3">Gestão Fiscal & Markup 2026</span>
-        <h1 class="text-3xl font-extrabold text-slate-900">PRECIFICA</h1>
-        <p class="text-sm text-slate-500 mt-2">Precificação inteligente blindada contra erros tributários.</p>
-      </div>
-      <form id="login-form" class="space-y-4">
-        <input type="email" id="login-email" required placeholder="seu@email.com" class="w-full px-4 py-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
-        <input type="password" id="login-pass" required placeholder="••••••••" class="w-full px-4 py-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
-        <button type="submit" class="w-full py-4 rounded-xl bg-slate-900 text-white font-bold text-sm shadow-lg">Acessar Plataforma</button>
+<body>
+  <section id="login-screen">
+    <div>
+      <span style="display:inline-block;padding:4px 12px;border-radius:99px;font-size:11px;font-weight:700;background:#F1F5F9;color:#475569;">GESTÃO FISCAL 2026</span>
+      <h1>PRECIFICA</h1>
+      <p>Precificação inteligente blindada contra erros tributários.</p>
+      <form id="login-form">
+        <input type="email" id="login-email" required placeholder="seu@email.com" />
+        <input type="password" id="login-pass" required placeholder="••••••••" />
+        <button type="submit">Acessar Plataforma</button>
       </form>
-      <div class="mt-6 pt-6 border-t border-slate-100 flex flex-col gap-2">
-        <button onclick="enterDemo('free')" class="w-full py-3 rounded-xl bg-slate-100 text-slate-700 font-semibold text-xs">Entrar Plano Gratuito (Teste)</button>
-        <button onclick="enterDemo('pro')" class="w-full py-3 rounded-xl gold-card font-bold text-xs">Entrar Plano PRO (Completo)</button>
+      <div style="margin-top:16px;padding-top:16px;border-top:1px solid #E2E8F0;">
+        <button onclick="enterDemo('free')" style="background:#F1F5F9;color:#334155;">Entrar Plano Gratuito (Teste)</button>
+        <button onclick="enterDemo('pro')" class="gold-card">Entrar Plano PRO (Completo)</button>
       </div>
     </div>
   </section>
 
-  <section id="regime-screen" class="hidden min-h-screen flex flex-col justify-between p-6">
-    <header class="flex justify-between items-center max-w-4xl w-full mx-auto">
-      <span class="font-extrabold text-lg text-slate-900">PRECIFICA</span>
-      <div class="flex items-center gap-3">
-        <span id="plan-badge-home" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-700">PLANO GRATUITO</span>
-        <button onclick="toggleDrawer()" class="p-2.5 rounded-xl bg-white border border-slate-200 shadow-sm text-slate-700">☰</button>
+  <section id="regime-screen" class="hidden">
+    <header>
+      <strong style="font-size:18px;">PRECIFICA</strong>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span id="plan-badge-home" style="padding:5px 12px;border-radius:99px;font-size:11px;font-weight:700;background:#E2E8F0;">PLANO GRATUITO</span>
+        <button onclick="toggleDrawer()" style="padding:8px 12px;border-radius:12px;border:1px solid #CBD5E1;background:#FFF;">☰</button>
       </div>
     </header>
-    <main class="max-w-md w-full mx-auto my-auto py-8 text-center">
-      <h2 class="text-2xl font-bold text-slate-800 mb-2">Selecione o Regime Tributário</h2>
-      <p class="text-sm text-slate-500 mb-8">Do mais simples ao mais complexo, calibrado para 2026.</p>
-      <div class="flex flex-col gap-4">
-        <button onclick="selectRegime('simples')" class="regime-btn tone-1 w-full py-5 px-6 rounded-2xl text-center">
-          <span class="block text-lg font-bold">Simples Nacional</span>
-          <span class="text-xs opacity-75">Anexos I a V • Fator R Automático</span>
+    <main>
+      <h2>Selecione o Regime Tributário</h2>
+      <p>Do mais simples ao mais complexo, calibrado para 2026.</p>
+      <div>
+        <button onclick="selectRegime('simples')" class="regime-btn tone-1">
+          <span>Simples Nacional</span>
+          <span>Anexos I a V • Fator R Automático</span>
         </button>
-        <button onclick="selectRegime('hibrido')" class="regime-btn tone-2 w-full py-5 px-6 rounded-2xl text-center relative">
-          <span class="pro-lock hidden absolute top-3 right-4 text-xs bg-amber-400 text-slate-900 font-extrabold px-2 py-0.5 rounded-full">PRO</span>
-          <span class="block text-lg font-bold">Simples Nacional Híbrido</span>
-          <span class="text-xs opacity-90">Transição 2026 • CBS/IBS por fora para crédito B2B</span>
+        <button onclick="selectRegime('hibrido')" class="regime-btn tone-2">
+          <span class="pro-lock hidden">PRO</span>
+          <span>Simples Nacional Híbrido</span>
+          <span>Transição 2026 • CBS/IBS por fora B2B</span>
         </button>
-        <button onclick="selectRegime('presumido')" class="regime-btn tone-3 w-full py-5 px-6 rounded-2xl text-center relative">
-          <span class="pro-lock hidden absolute top-3 right-4 text-xs bg-amber-400 text-slate-900 font-extrabold px-2 py-0.5 rounded-full">PRO</span>
-          <span class="block text-lg font-bold">Lucro Presumido</span>
-          <span class="text-xs opacity-85">IRPJ, CSLL, PIS/COFINS Cumulativo + ICMS/ISS</span>
+        <button onclick="selectRegime('presumido')" class="regime-btn tone-3">
+          <span class="pro-lock hidden">PRO</span>
+          <span>Lucro Presumido</span>
+          <span>IRPJ, CSLL, PIS/COFINS + ICMS/ISS</span>
         </button>
-        <button onclick="selectRegime('real')" class="regime-btn tone-4 w-full py-5 px-6 rounded-2xl text-center relative">
-          <span class="pro-lock hidden absolute top-3 right-4 text-xs bg-amber-400 text-slate-900 font-extrabold px-2 py-0.5 rounded-full">PRO</span>
-          <span class="block text-lg font-bold">Lucro Real</span>
-          <span class="text-xs opacity-80">Não-Cumulativo • Recuperação Integral de Créditos</span>
+        <button onclick="selectRegime('real')" class="regime-btn tone-4">
+          <span class="pro-lock hidden">PRO</span>
+          <span>Lucro Real</span>
+          <span>Não-Cumulativo • Créditos Integrais</span>
         </button>
       </div>
     </main>
-    <footer class="text-center text-xs text-slate-400">Motor Tributário Atualizado • 2026</footer>
+    <footer style="text-align:center;font-size:12px;color:#94A3B8;">Motor Tributário Atualizado • 2026</footer>
   </section>
-  <section id="workspace-screen" class="hidden min-h-screen flex flex-col">
-    <header class="bg-white border-b border-slate-200 px-4 py-3 sticky top-0 z-30 no-print">
-      <div class="max-w-7xl mx-auto flex items-center gap-3">
-        <button onclick="toggleDrawer()" class="p-2.5 rounded-xl bg-slate-100 text-slate-800 shrink-0 font-bold">☰</button>
-        <div id="tabs-container" class="flex items-center gap-2 overflow-x-auto tabs-scroll flex-1 py-0.5"></div>
-        <button onclick="showRegimeSelector()" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold shrink-0">+ Nova Aba</button>
+  <section id="workspace-screen" class="hidden">
+    <header>
+      <div>
+        <button onclick="toggleDrawer()" style="padding:8px 12px;border-radius:12px;border:none;background:#F1F5F9;font-weight:700;">☰</button>
+        <div id="tabs-container"></div>
+        <button onclick="showRegimeSelector()" style="padding:8px 12px;border-radius:12px;border:none;background:#0F172A;color:#FFF;font-size:12px;font-weight:700;">+ Aba</button>
       </div>
-      <div class="max-w-7xl mx-auto mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center bg-slate-100 p-1 rounded-xl">
-          <button id="mode-empresario" onclick="setViewMode('empresario')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm">Visão Empresário</button>
-          <button id="mode-contador" onclick="setViewMode('contador')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500">Visão Contador</button>
+      <div>
+        <div style="display:flex;gap:4px;background:#F1F5F9;padding:4px;border-radius:12px;">
+          <button id="mode-empresario" onclick="setViewMode('empresario')" style="padding:6px 10px;border-radius:8px;border:none;font-size:11px;font-weight:700;background:#FFF;">Empresário</button>
+          <button id="mode-contador" onclick="setViewMode('contador')" style="padding:6px 10px;border-radius:8px;border:none;font-size:11px;font-weight:700;background:transparent;color:#64748B;">Contador</button>
         </div>
-        <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-teal-50 text-teal-800 border border-teal-200 text-xs font-bold">
-          <span>📄 Importar XML NF-e</span>
+        <label style="padding:6px 12px;border-radius:12px;background:#F0FDFA;border:1px solid #99F6E4;color:#115E59;font-size:11px;font-weight:700;cursor:pointer;">
+          📄 XML NF-e
           <input type="file" id="xml-upload" accept=".xml" class="hidden" onchange="handleXMLUpload(event)" />
         </label>
       </div>
     </header>
-    <main id="workspace-body" class="max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1 print-area"></main>
+    <main id="workspace-body"></main>
   </section>
 
-  <div id="drawer-overlay" onclick="toggleDrawer()" class="hidden fixed inset-0 bg-slate-900/40 z-40 no-print"></div>
-  <aside id="side-drawer" class="fixed top-0 left-0 h-full w-80 bg-white shadow-2xl z-50 transform -translate-x-full transition-transform duration-300 p-6 flex flex-col justify-between no-print">
+  <div id="drawer-overlay" onclick="toggleDrawer()" class="hidden"></div>
+  <aside id="side-drawer" class="-translate-x-full">
     <div>
-      <div class="flex justify-between items-center pb-5 border-b border-slate-100">
-        <div>
-          <h3 class="font-extrabold text-lg text-slate-900">PRECIFICA</h3>
-          <span id="drawer-plan-label" class="text-xs font-bold text-amber-600">Plano Ativo</span>
-        </div>
-        <button onclick="toggleDrawer()" class="p-2 text-slate-400">✕</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:16px;border-bottom:1px solid #E2E8F0;">
+        <div><strong>PRECIFICA</strong><br><span id="drawer-plan-label" style="font-size:12px;color:#D97706;font-weight:700;">Plano Ativo</span></div>
+        <button onclick="toggleDrawer()" style="border:none;background:none;font-size:18px;">✕</button>
       </div>
-      <nav class="mt-6 space-y-2">
-        <button onclick="showRegimeSelector(); toggleDrawer();" class="w-full text-left px-4 py-3 rounded-xl hover:bg-slate-50 text-sm font-semibold text-slate-700">➕ Nova Simulação / Trocar Regime</button>
-        <button onclick="exportAllTabsBundle(); toggleDrawer();" class="w-full text-left px-4 py-3 rounded-xl hover:bg-slate-50 text-sm font-semibold text-slate-700">📦 Compartilhar Bloco Completo</button>
-        <button onclick="openUpgradeModal(); toggleDrawer();" class="w-full text-left px-4 py-3 rounded-xl bg-amber-50 text-sm font-bold text-amber-800">👑 Assinar Plano PRO (Mercado Pago)</button>
-      </nav>
+      <div style="margin-top:20px;display:flex;flex-direction:column;gap:10px;">
+        <button onclick="showRegimeSelector();toggleDrawer();" style="text-align:left;padding:12px;border-radius:12px;border:none;background:#F8FAFC;font-weight:600;">➕ Nova Simulação / Regime</button>
+        <button onclick="exportAllTabsBundle();toggleDrawer();" style="text-align:left;padding:12px;border-radius:12px;border:none;background:#F8FAFC;font-weight:600;">📦 Compartilhar Bloco Completo</button>
+        <button onclick="openUpgradeModal();toggleDrawer();" style="text-align:left;padding:12px;border-radius:12px;border:none;background:#FFFBEB;color:#92400E;font-weight:700;">👑 Assinar Plano PRO</button>
+      </div>
     </div>
-    <button onclick="logout()" class="w-full py-3 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs">Sair da Conta</button>
+    <button onclick="logout()" style="width:100%;padding:12px;border-radius:12px;border:none;background:#F1F5F9;font-weight:700;">Sair da Conta</button>
   </aside>
 
-  <div id="share-modal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
-      <div class="flex justify-between items-center mb-4">
-        <h3 id="share-modal-title" class="font-bold text-lg text-slate-900">Compartilhar Estudo</h3>
-        <button onclick="closeShareModal()" class="text-slate-400">✕</button>
+  <div id="share-modal" class="hidden">
+    <div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:14px;">
+        <h3 id="share-modal-title">Compartilhar Estudo</h3>
+        <button onclick="closeShareModal()" style="border:none;background:none;font-size:18px;">✕</button>
       </div>
-      <div class="grid grid-cols-2 gap-3">
-        <button onclick="executeShare('whatsapp')" class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-xs text-center">💬 WhatsApp</button>
-        <button onclick="executeShare('pdf')" class="p-4 rounded-2xl bg-slate-100 border border-slate-200 text-slate-800 font-bold text-xs text-center">🖨️ PDF / Imprimir</button>
-        <button onclick="executeShare('csv')" class="p-4 rounded-2xl bg-blue-50 border border-blue-200 text-blue-800 font-bold text-xs text-center">📊 Planilha CSV</button>
-        <button onclick="executeShare('xml')" class="p-4 rounded-2xl bg-purple-50 border border-purple-200 text-purple-800 font-bold text-xs text-center">⚙️ Arquivo XML</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <button onclick="executeShare('whatsapp')" style="padding:14px;border-radius:14px;border:1px solid #A7F3D0;background:#ECFDF5;color:#065F46;font-weight:700;">💬 WhatsApp</button>
+        <button onclick="executeShare('pdf')" style="padding:14px;border-radius:14px;border:1px solid #CBD5E1;background:#F8FAFC;font-weight:700;">🖨️ PDF (PRO)</button>
+        <button onclick="executeShare('csv')" style="padding:14px;border-radius:14px;border:1px solid #BFDBFE;background:#EFF6FF;color:#1E40AF;font-weight:700;">📊 CSV (PRO)</button>
+        <button onclick="executeShare('xml')" style="padding:14px;border-radius:14px;border:1px solid #DDD6FE;background:#F5F3FF;color:#5B21B6;font-weight:700;">⚙️ XML (PRO)</button>
       </div>
     </div>
   </div>
 
-  <div id="upgrade-modal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-3xl max-w-md w-full p-7 shadow-2xl text-center">
-      <span class="inline-block px-3 py-1 rounded-full text-xs font-extrabold gold-card mb-3">PRECIFICA PRO</span>
-      <h3 class="text-xl font-extrabold text-slate-900 mb-2">Desbloqueie o Poder Tributário Total</h3>
-      <ul class="text-left text-xs text-slate-700 space-y-2 bg-slate-50 p-4 rounded-2xl mb-6">
-        <li>✅ Simples Híbrido, Lucro Presumido e Lucro Real</li>
-        <li>✅ Abas e Slots Ilimitados</li>
-        <li>✅ Exportação em PDF, XML, CSV e Bloco Completo</li>
-      </ul>
-      <button onclick="activateProDemo()" class="w-full py-4 rounded-xl gold-card font-extrabold text-sm mb-3">Assinar via Mercado Pago</button>
-      <button onclick="closeUpgradeModal()" class="text-xs text-slate-400 font-semibold">Continuar no Gratuito</button>
+  <div id="upgrade-modal" class="hidden">
+    <div style="text-align:center;">
+      <span class="gold-card" style="display:inline-block;padding:4px 12px;border-radius:99px;font-size:11px;font-weight:800;margin-bottom:10px;">PRECIFICA PRO</span>
+      <h3 style="margin-bottom:12px;">Desbloqueie Todos os Regimes</h3>
+      <p style="font-size:13px;color:#64748B;margin-bottom:18px;">Simples Híbrido, Lucro Presumido, Lucro Real, abas ilimitadas e exportação XML/PDF.</p>
+      <button onclick="activateProDemo()" class="gold-card" style="width:100%;padding:14px;border-radius:14px;font-weight:800;margin-bottom:10px;">Assinar via Mercado Pago</button>
+      <button onclick="closeUpgradeModal()" style="border:none;background:none;font-size:12px;color:#64748B;">Continuar Gratuito</button>
     </div>
   </div>
 
