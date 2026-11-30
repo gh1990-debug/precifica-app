@@ -856,37 +856,36 @@ function closeTab(id, e) {
   renderCurrentSection();
 }
 
-function restoreActiveInputFocus(tagName, attrMatch, cursorPos) {
-  if (!attrMatch) return;
-  const el = document.querySelector(`${tagName}[oninput*="${attrMatch}"]`);
-  if (el) {
-    el.focus();
-    try {
-      if (typeof cursorPos === 'number') el.setSelectionRange(cursorPos, cursorPos);
-    } catch (e) {}
-  }
+function updateLiveTotalsOnly() {
+  const tab = getTab();
+  const calc = TaxEngine.calculatePricing(tab);
+  const loja = calc.channels.loja;
+  const priceStr = loja.valid ? fmtBRL(loja.price) : 'Inviavel';
+  const profitStr = loja.valid ? fmtBRL(loja.profit) : '-';
+  document.querySelectorAll('.gold-card h2, .loss-card h2').forEach(el => { el.textContent = priceStr; });
+  document.querySelectorAll('.mobile-floating-bar strong').forEach(el => { el.textContent = priceStr; });
+  document.querySelectorAll('.mobile-floating-bar span').forEach(el => {
+    el.textContent = `PRECO IDEAL • LUCRO ${profitStr}`;
+  });
 }
 
-function updateTab(field, val) {
-  const active = document.activeElement;
-  const cursorPos = (active && typeof active.selectionStart === 'number') ? active.selectionStart : null;
+function updateTab(field, val, fullRender = false) {
   Reflect.set(getTab(), field, val);
   persistState();
-  renderCurrentSection();
-  restoreActiveInputFocus('input', `updateTab('${field}'`, cursorPos);
+  if (fullRender) renderCurrentSection();
+  else updateLiveTotalsOnly();
 }
 
-function updateItem(id, field, val) {
-  const active = document.activeElement;
-  const cursorPos = (active && typeof active.selectionStart === 'number') ? active.selectionStart : null;
+function updateItem(id, field, val, fullRender = false) {
   const it = getTab().items.find(i => i.id === id);
   if (it) {
     Reflect.set(it, field, val);
     persistState();
-    renderCurrentSection();
-    restoreActiveInputFocus('input', `updateItem(${id},'${field}'`, cursorPos);
+    if (fullRender) renderCurrentSection();
+    else updateLiveTotalsOnly();
   }
 }
+
 
 
 function addItemSlot(focusNew = false) {
