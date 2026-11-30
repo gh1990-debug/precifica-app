@@ -112,19 +112,52 @@ const TaxEngine = {
       { max: 4800000, aliq: 0.305, ded: 540000 }
     )
   },
-  getReformaYear(y) {
-    const map = {
-      y2026: { pisCofinsFactor: 1.0, icmsIssFactor: 1.0, cbsRate: 0.009, ibsRate: 0.001, label: 'Teste 1% (CBS 0,9% + IBS 0,1%)' },
-      y2027: { pisCofinsFactor: 0.0, icmsIssFactor: 1.0, cbsRate: 0.088, ibsRate: 0.001, label: 'CBS Cheia + Extincao PIS/COFINS' },
-      y2028: { pisCofinsFactor: 0.0, icmsIssFactor: 1.0, cbsRate: 0.088, ibsRate: 0.001, label: 'CBS Cheia + IBS Teste' },
-      y2029: { pisCofinsFactor: 0.0, icmsIssFactor: 0.9, cbsRate: 0.088, ibsRate: 0.018, label: '90% ICMS/ISS + 10% IBS' },
-      y2030: { pisCofinsFactor: 0.0, icmsIssFactor: 0.8, cbsRate: 0.088, ibsRate: 0.036, label: '80% ICMS/ISS + 20% IBS' },
-      y2031: { pisCofinsFactor: 0.0, icmsIssFactor: 0.6, cbsRate: 0.088, ibsRate: 0.072, label: '60% ICMS/ISS + 40% IBS' },
-      y2032: { pisCofinsFactor: 0.0, icmsIssFactor: 0.2, cbsRate: 0.088, ibsRate: 0.144, label: '20% ICMS/ISS + 80% IBS' },
-      y2033: { pisCofinsFactor: 0.0, icmsIssFactor: 0.0, cbsRate: 0.088, ibsRate: 0.177, label: '100% IVA Dual (Fim ICMS/ISS)' }
+   getDefaultTaxParams() {
+    return {
+      pisCofinsRate: 9.25,
+      icmsDefaultCredit: 12.0,
+      icmsSimplesCredit: 2.5,
+      stInternalRate: 18.0,
+      irpjCsllRealRate: 24.0,
+      years: {
+        y2026: { pisCofinsFactor: 100, icmsIssFactor: 100, cbsRate: 0.9, ibsRate: 0.1, label: 'Teste 1% (CBS 0,9% + IBS 0,1%)' },
+        y2027: { pisCofinsFactor: 0, icmsIssFactor: 100, cbsRate: 8.8, ibsRate: 0.1, label: 'CBS Cheia + Extincao PIS/COFINS' },
+        y2028: { pisCofinsFactor: 0, icmsIssFactor: 100, cbsRate: 8.8, ibsRate: 0.1, label: 'CBS Cheia + IBS Teste' },
+        y2029: { pisCofinsFactor: 0, icmsIssFactor: 90, cbsRate: 8.8, ibsRate: 1.8, label: '90% ICMS/ISS + 10% IBS' },
+        y2030: { pisCofinsFactor: 0, icmsIssFactor: 80, cbsRate: 8.8, ibsRate: 3.6, label: '80% ICMS/ISS + 20% IBS' },
+        y2031: { pisCofinsFactor: 0, icmsIssFactor: 60, cbsRate: 8.8, ibsRate: 7.2, label: '60% ICMS/ISS + 40% IBS' },
+        y2032: { pisCofinsFactor: 0, icmsIssFactor: 20, cbsRate: 8.8, ibsRate: 14.4, label: '20% ICMS/ISS + 80% IBS' },
+        y2033: { pisCofinsFactor: 0, icmsIssFactor: 0, cbsRate: 8.8, ibsRate: 17.7, label: '100% IVA Dual (Fim ICMS/ISS)' }
+      }
     };
+  },
+  getEffectiveTaxConfig() {
+    const def = this.getDefaultTaxParams();
+    const ov = (typeof AppState !== 'undefined' && AppState.taxOverrides) ? AppState.taxOverrides : {};
+    return {
+      pisCofinsRate: ov.pisCofinsRate !== undefined ? ov.pisCofinsRate : def.pisCofinsRate,
+      icmsDefaultCredit: ov.icmsDefaultCredit !== undefined ? ov.icmsDefaultCredit : def.icmsDefaultCredit,
+      icmsSimplesCredit: ov.icmsSimplesCredit !== undefined ? ov.icmsSimplesCredit : def.icmsSimplesCredit,
+      stInternalRate: ov.stInternalRate !== undefined ? ov.stInternalRate : def.stInternalRate,
+      irpjCsllRealRate: ov.irpjCsllRealRate !== undefined ? ov.irpjCsllRealRate : def.irpjCsllRealRate,
+      years: Object.assign({}, def.years, ov.years || {})
+    };
+  },
+  getReformaYear(y) {
+    const cfg = this.getEffectiveTaxConfig();
     const clamped = Math.min(2033, Math.max(2026, parseInt(y) || 2026));
-    return Reflect.get(map, 'y' + clamped) || map.y2026;
+    const raw = Reflect.get(cfg.years, 'y' + clamped) || cfg.years.y2026;
+    return {
+      pisCofinsFactor: (raw.pisCofinsFactor || 0) / 100,
+      icmsIssFactor: (raw.icmsIssFactor || 0) / 100,
+      cbsRate: (raw.cbsRate || 0) / 100,
+      ibsRate: (raw.ibsRate || 0) / 100,
+      rawCbs: raw.cbsRate,
+      rawIbs: raw.ibsRate,
+      rawPisFactor: raw.pisCofinsFactor,
+      rawIcmsFactor: raw.icmsIssFactor,
+      label: raw.label || `Transicao ${clamped}`
+    };
   },
   getSimplesEffectiveRate(rbt12, anexo, folha12 = 0) {
     let targetAnexo = anexo;
@@ -144,14 +177,17 @@ const TaxEngine = {
   },
   calculateItemRealCost(item, buyerRegime, year = 2026, useReforma = false) {
     if (item.isExempt) return { baseCost: item.value, credit: 0, extraTax: 0, netCost: item.value };
+    const cfg = this.getEffectiveTaxConfig();
     const ref = this.getReformaYear(year);
     let credit = 0, extraTax = 0;
-    if (item.mvaPct > 0) extraTax += item.value * (item.mvaPct / 100) * 0.18 * ref.icmsIssFactor;
+    if (item.mvaPct > 0) {
+      extraTax += item.value * (item.mvaPct / 100) * (cfg.stInternalRate / 100) * ref.icmsIssFactor;
+    }
     if (buyerRegime === 'real') {
       const icmsRate = (item.customIcmsCredit !== '' && item.customIcmsCredit !== undefined)
         ? (parseFloat(item.customIcmsCredit) / 100)
-        : (item.supplierRegime === 'simples' ? 0.025 : 0.12);
-      const pisCofinsRate = item.supplierRegime === 'simples' ? 0 : 0.0925;
+        : (item.supplierRegime === 'simples' ? (cfg.icmsSimplesCredit / 100) : (cfg.icmsDefaultCredit / 100));
+      const pisCofinsRate = item.supplierRegime === 'simples' ? 0 : (cfg.pisCofinsRate / 100);
       credit = item.value * ((icmsRate * ref.icmsIssFactor) + (pisCofinsRate * ref.pisCofinsFactor));
     } else if ((buyerRegime === 'hibrido' || useReforma) && item.supplierRegime !== 'simples') {
       credit = item.value * (ref.cbsRate + ref.ibsRate);
@@ -159,6 +195,7 @@ const TaxEngine = {
     return { baseCost: item.value, credit, extraTax, netCost: Math.max(0, item.value + extraTax - credit) };
   },
   calculatePricing(state, overrideYear = null) {
+    const cfg = this.getEffectiveTaxConfig();
     const rawYear = overrideYear || state.reformaYear || 2026;
     const useRef = state.useReforma2026 || rawYear > 2026 || state.regime === 'hibrido';
     const ref = this.getReformaYear(rawYear);
@@ -194,9 +231,9 @@ const TaxEngine = {
       taxBreakdown.push({ label: 'PIS/COFINS', rate: pisCofins });
       taxBreakdown.push({ label: 'ICMS/ISS', rate: icmsIss });
     } else {
-      const pisCofins = 0.0925 * ref.pisCofinsFactor;
+      const pisCofins = (cfg.pisCofinsRate / 100) * ref.pisCofinsFactor;
       const icmsIss = ((state.icmsIssRate || 18) / 100) * ref.icmsIssFactor;
-      const irpjCsll = (state.targetMargin / 100) * 0.24;
+      const irpjCsll = (state.targetMargin / 100) * (cfg.irpjCsllRealRate / 100);
       exitTaxRate = pisCofins + icmsIss + irpjCsll;
       taxBreakdown.push({ label: 'PIS/COFINS Nao-Cumul.', rate: pisCofins });
       taxBreakdown.push({ label: 'ICMS/ISS', rate: icmsIss });
@@ -227,6 +264,7 @@ const TaxEngine = {
       noRepriceProfit
     };
   },
+
   compareAllRegimes(state) {
     return Array.of('simples', 'hibrido', 'presumido', 'real').map(r => {
       const sim = this.calculatePricing(Object.assign({}, state, { regime: r }));
