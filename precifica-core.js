@@ -648,7 +648,8 @@ function executeShare(fmt) {
   if (fmt !== 'whatsapp' && fmt !== 'copy' && !isUserPro()) { closeShareModal(); openUpgradeModal(); return; }
   const client = getClient(), tabs = shareScope === 'bundle' ? client.tabs : Array.of(getTab());
   const textReport = tabs.map(t => { const c = TaxEngine.calculatePricing(t); return `*${t.title}* (${Reflect.get(RegimeLabels, t.regime)})\nCusto: ${fmtBRL(c.totalNetCost)} | Loja: ${fmtBRL(c.channels.loja.price)} | Lucro: ${fmtBRL(c.channels.loja.profit)}`; }).join('\n\n');
-  if (fmt === 'whatsapp') window.open(`https://wa.me{encodeURIComponent(`📊 *${AppState.office.name} — ${client.name}*\n\n` + textReport)}`, '_blank');
+  if (fmt === 'whatsapp') window.open(`https://wa.me{encodeURIComponent(`*${AppState.office.name} - ${client.name}*\n\n` + textReport)}`, '_blank');
+
   else if (fmt === 'copy') { navigator.clipboard.writeText(`${AppState.office.name} (CRC: ${AppState.office.crc})\nCliente: ${client.name}\n\n` + textReport); alert('Parecer copiado!'); }
   else if (fmt === 'pdf') { closeShareModal(); window.print(); }
   else if (fmt === 'csv') { let csv = 'Cliente;Estudo;Custo;Preco Loja;Lucro\n'; tabs.forEach(t => { const c = TaxEngine.calculatePricing(t); csv += `${client.name};${t.title};${c.totalNetCost.toFixed(2)};${c.channels.loja.price.toFixed(2)};${c.channels.loja.profit.toFixed(2)}\n`; }); downloadFile(csv, `precifica-${client.name}.csv`, 'text/csv'); }
