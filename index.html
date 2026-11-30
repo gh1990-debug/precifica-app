@@ -284,19 +284,18 @@
   </script>
 
   <script src="https://jsdelivr.net"></script>
-  <script src="precifica-core.js?v=2026_v9"></script>
+  <script src="precifica-core.js?v=2026_v10"></script>
   <script>
-    if (typeof setAuthMode === 'undefined') {
-      fetch('precifica-core.js?v=2026_v9', { cache: 'no-store' })
-        .then(r => r.text())
-        .then(code => {
-          try {
-            new Function(code);
-          } catch (err) {
-            alert('ERRO DE SINTAXE:\n' + err.message + '\n\nTamanho: ' + code.length + ' letras');
-          }
-        });
-    }
+    fetch('precifica-core.js?v=2026_v10', { cache: 'no-store' })
+      .then(r => {
+        if (!r.ok) { alert('ARQUIVO NAO ENCONTRADO: Status ' + r.status); return ''; }
+        return r.text();
+      })
+      .then(code => {
+        if (!code) return;
+        try { new Function(code); }
+        catch (err) { alert('ERRO DE SINTAXE NO JS:\n' + err.message + '\nTotal de letras: ' + code.length); }
+      });
   </script>
 </body>
 </html>
