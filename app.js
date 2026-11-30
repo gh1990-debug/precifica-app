@@ -1,6 +1,6 @@
 const AppState = {
-  plan: 'free', // 'free' ou 'pro'
-  viewMode: 'empresario', // 'empresario' ou 'contador'
+  plan: 'free',
+  viewMode: 'empresario',
   tabs: [],
   activeTabId: null
 };
@@ -12,7 +12,6 @@ const RegimeLabels = {
   real: 'Lucro Real'
 };
 
-// Login & Navegação Inicial
 document.getElementById('login-form').addEventListener('submit', (e) => {
   e.preventDefault();
   enterDemo('free');
@@ -35,10 +34,9 @@ function logout() {
 
 function updatePlanBadges() {
   const isPro = AppState.plan === 'pro';
-  document.getElementById('plan-badge-home').textContent = isPro ? 'PLANO PRO 👑' : 'PLANO GRATUITO';
-  document.getElementById('plan-badge-home').className = isPro
-    ? 'px-3 py-1 rounded-full text-xs font-extrabold gold-card'
-    : 'px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-700';
+  const badge = document.getElementById('plan-badge-home');
+  badge.textContent = isPro ? 'PLANO PRO 👑' : 'PLANO GRATUITO';
+  badge.className = isPro ? 'gold-card' : '';
   document.getElementById('drawer-plan-label').textContent = isPro ? 'Plano PRO Ativo 👑' : 'Plano Gratuito (Limitado)';
   document.querySelectorAll('.pro-lock').forEach(el => {
     isPro ? el.classList.add('hidden') : el.classList.remove('hidden');
@@ -56,7 +54,7 @@ function selectRegime(regime) {
     return;
   }
   if (AppState.plan === 'free' && AppState.tabs.length >= 1) {
-    AppState.tabs = []; // No gratuito mantém 1 aba ativa
+    AppState.tabs = [];
   }
 
   const newTab = {
@@ -110,16 +108,17 @@ function closeTab(id, e) {
 
 function setViewMode(mode) {
   AppState.viewMode = mode;
-  document.getElementById('mode-empresario').className = mode === 'empresario'
-    ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm'
-    : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500';
-  document.getElementById('mode-contador').className = mode === 'contador'
-    ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm'
-    : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500';
+  const btnEmp = document.getElementById('mode-empresario');
+  const btnCont = document.getElementById('mode-contador');
+  if (btnEmp && btnCont) {
+    btnEmp.style.background = mode === 'empresario' ? '#FFFFFF' : 'transparent';
+    btnEmp.style.color = mode === 'empresario' ? '#0F172A' : '#64748B';
+    btnCont.style.background = mode === 'contador' ? '#0F172A' : 'transparent';
+    btnCont.style.color = mode === 'contador' ? '#FBBF24' : '#64748B';
+  }
   renderWorkspace();
 }
 
-// Slots Dinâmicos
 function addItemSlot() {
   const tab = getActiveTab();
   if (AppState.plan === 'free' && tab.items.length >= 3) {
@@ -158,7 +157,6 @@ function updateTabField(field, val) {
   renderWorkspace();
 }
 
-// Importação XML NF-e
 function handleXMLUpload(event) {
   const file = event.target.files[0];
   if (!file) return;
@@ -182,9 +180,9 @@ function renderAll() {
   tabsEl.innerHTML = AppState.tabs.map(t => {
     const active = t.id === AppState.activeTabId;
     return `
-      <div onclick="switchTab('${t.id}')" class="cursor-pointer px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 shrink-0 transition ${active ? 'bg-slate-900 text-white shadow-sm' : 'bg-slate-100 text-slate-600'}">
+      <div onclick="switchTab('${t.id}')" style="background:${active ? '#0F172A' : '#F1F5F9'};color:${active ? '#FFF' : '#475569'};">
         <span>${t.title}</span>
-        <span onclick="closeTab('${t.id}', event)" class="opacity-60 hover:opacity-100 ml-1">✕</span>
+        <span onclick="closeTab('${t.id}', event)" style="margin-left:6px;opacity:0.7;">✕</span>
       </div>`;
   }).join('');
   renderWorkspace();
@@ -198,124 +196,134 @@ function renderWorkspace() {
   const isLoss = !loja.valid || loja.profit <= 0;
 
   const itemsHTML = calc.processedItems.map((item) => `
-    <div class="p-4 rounded-2xl border border-slate-200 bg-white transition ${item.isExempt ? 'neutral-slot' : ''}">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+    <div class="${item.isExempt ? 'neutral-slot' : ''}" style="padding:16px;border-radius:18px;border:1px solid #E2E8F0;margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
         <input type="text" value="${item.name}" onchange="updateItem(${item.id}, 'name', this.value)"
-          class="font-bold text-sm text-slate-800 bg-transparent border-b border-transparent focus:border-slate-400 focus:outline-none flex-1" />
-        <div class="flex items-center gap-2">
-          <button onclick="updateItem(${item.id}, 'isExempt', ${!item.isExempt})"
-            class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${item.isExempt ? 'bg-slate-700 text-white' : 'bg-slate-100 text-slate-600'}">
-            ${item.isExempt ? '⚪ Isento / Sem Imposto' : 'Tributável'}
-          </button>
-          ${tab.items.length > 1 ? `<button onclick="removeItemSlot(${item.id})" class="text-xs text-red-400 font-bold px-1">✕</button>` : ''}
-        </div>
+          style="font-weight:700;border:none;background:transparent;padding:4px;margin:0;flex:1;" />
+        <button onclick="updateItem(${item.id}, 'isExempt', ${!item.isExempt})"
+          style="padding:6px 10px;border-radius:10px;border:none;font-size:11px;font-weight:700;background:${item.isExempt ? '#334155' : '#F1F5F9'};color:${item.isExempt ? '#FFF' : '#475569'};">
+          ${item.isExempt ? '⚪ Isento' : 'Tributável'}
+        </button>
+        ${tab.items.length > 1 ? `<button onclick="removeItemSlot(${item.id})" style="border:none;background:none;color:#EF4444;font-weight:800;">✕</button>` : ''}
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Valor de Compra (R$)</label>
-          <input type="number" step="0.01" value="${item.value}" oninput="updateItem(${item.id}, 'value', parseFloat(this.value)||0)"
-            class="w-full px-3 py-2 rounded-xl bg-teal-50/60 border border-teal-200 text-teal-900 font-bold text-sm" />
-        </div>
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-500 mb-1">Fornecedor é:</label>
-          <select onchange="updateItem(${item.id}, 'supplierRegime', this.value)"
-            class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700">
-            <option value="simples" ${item.supplierRegime === 'simples' ? 'selected' : ''}>Simples Nacional</option>
-            <option value="presumido" ${item.supplierRegime === 'presumido' ? 'selected' : ''}>Lucro Presumido</option>
-            <option value="real" ${item.supplierRegime === 'real' ? 'selected' : ''}>Lucro Real</option>
-          </select>
-        </div>
-        <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-100">
-          <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 cursor-pointer">
-            <input type="checkbox" ${item.isInterstate ? 'checked' : ''} onchange="updateItem(${item.id}, 'isInterstate', this.checked)" />
-            Interestadual
-          </label>
-          <span class="text-xs font-extrabold text-teal-700">Líq: ${fmtBRL(item.netCost)}</span>
-        </div>
+
+      <label style="font-size:11px;font-weight:600;color:#64748B;">Valor de Compra (R$)</label>
+      <input type="number" step="0.01" value="${item.value}" oninput="updateItem(${item.id}, 'value', parseFloat(this.value)||0)"
+        style="background:#F0FDFA;border-color:#99F6E4;color:#0F766E;font-weight:800;" />
+
+      <label style="font-size:11px;font-weight:600;color:#64748B;">Regime do Fornecedor</label>
+      <select onchange="updateItem(${item.id}, 'supplierRegime', this.value)">
+        <option value="simples" ${item.supplierRegime === 'simples' ? 'selected' : ''}>Fornecedor: Simples Nacional</option>
+        <option value="presumido" ${item.supplierRegime === 'presumido' ? 'selected' : ''}>Fornecedor: Lucro Presumido</option>
+        <option value="real" ${item.supplierRegime === 'real' ? 'selected' : ''}>Fornecedor: Lucro Real</option>
+      </select>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;background:#F8FAFC;padding:10px 12px;border-radius:12px;">
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;">
+          <input type="checkbox" style="width:auto;margin:0;" ${item.isInterstate ? 'checked' : ''} onchange="updateItem(${item.id}, 'isInterstate', this.checked)" />
+          Compra Interestadual
+        </label>
+        <strong style="font-size:13px;color:#0D9488;">Custo Líq: ${fmtBRL(item.netCost)}</strong>
       </div>
-      ${item.note ? `<p class="mt-2 text-[11px] font-semibold text-teal-700">${item.note}</p>` : ''}
+      ${item.note ? `<p style="margin-top:8px;font-size:11px;font-weight:700;color:#0D9488;">${item.note}</p>` : ''}
     </div>
   `).join('');
+
   const regimeConfigHTML = `
-    <div class="bg-white p-5 rounded-3xl border border-slate-200 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h3 class="font-extrabold text-sm text-slate-900 uppercase">Parâmetros: ${RegimeLabels[tab.regime]}</h3>
-        <label class="flex items-center gap-2 text-xs font-bold text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-xl cursor-pointer">
-          <input type="checkbox" ${tab.useReforma2026 ? 'checked' : ''} onchange="updateTabField('useReforma2026', this.checked)" />
-          Simular Reforma 2026 (CBS/IBS)
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+        <strong style="font-size:14px;">PARÂMETROS: ${RegimeLabels[tab.regime].toUpperCase()}</strong>
+        <label style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;background:#EEF2FF;color:#4338CA;padding:6px 10px;border-radius:10px;">
+          <input type="checkbox" style="width:auto;margin:0;" ${tab.useReforma2026 ? 'checked' : ''} onchange="updateTabField('useReforma2026', this.checked)" />
+          Reforma 2026 (CBS/IBS)
         </label>
       </div>
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        ${(tab.regime === 'simples' || tab.regime === 'hibrido') ? `
-          <div><label class="block text-[11px] font-semibold text-slate-500 mb-1">Faturamento 12m</label>
-          <input type="number" value="${tab.rbt12}" oninput="updateTabField('rbt12', parseFloat(this.value)||0)" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold" /></div>
-          <div><label class="block text-[11px] font-semibold text-slate-500 mb-1">Anexo</label>
-          <select onchange="updateTabField('anexo', this.value)" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold">
-            <option value="anexo1" ${tab.anexo==='anexo1'?'selected':''}>Anexo I (Comércio)</option>
-            <option value="anexo2" ${tab.anexo==='anexo2'?'selected':''}>Anexo II (Indústria)</option>
-            <option value="anexo3" ${tab.anexo==='anexo3'?'selected':''}>Anexo III (Serviço)</option>
-            <option value="anexo5" ${tab.anexo==='anexo5'?'selected':''}>Anexo V (Fator R)</option>
-          </select></div>
-          <div><label class="block text-[11px] font-semibold text-slate-500 mb-1">Folha 12m</label>
-          <input type="number" value="${tab.folha12}" oninput="updateTabField('folha12', parseFloat(this.value)||0)" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold" /></div>
-        ` : `
-          <div><label class="block text-[11px] font-semibold text-slate-500 mb-1">ICMS / ISS (%)</label>
-          <input type="number" step="0.1" value="${tab.icmsIssRate}" oninput="updateTabField('icmsIssRate', parseFloat(this.value)||0)" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold" /></div>
-        `}
-        <div><label class="block text-[11px] font-semibold text-slate-500 mb-1">Desp. Fixas (%)</label>
-        <input type="number" step="0.1" value="${tab.fixedExpensePct}" oninput="updateTabField('fixedExpensePct', parseFloat(this.value)||0)" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold" /></div>
-        <div><label class="block text-[11px] font-semibold text-slate-500 mb-1">Taxa Cartão (%)</label>
-        <input type="number" step="0.1" value="${tab.cardFeePct}" oninput="updateTabField('cardFeePct', parseFloat(this.value)||0)" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold" /></div>
-        <div><label class="block text-[11px] font-semibold text-slate-500 mb-1">Comissão Mkt (%)</label>
-        <input type="number" step="0.1" value="${tab.mktFeePct}" oninput="updateTabField('mktFeePct', parseFloat(this.value)||0)" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold" /></div>
-        <div><label class="block text-[11px] font-semibold text-slate-500 mb-1">Lucro Desejado (%)</label>
-        <input type="number" step="0.5" value="${tab.targetMargin}" oninput="updateTabField('targetMargin', parseFloat(this.value)||0)" class="w-full px-3 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-extrabold" /></div>
-      </div>
-    </div>`;
-
+      ${(tab.regime === 'simples' || tab.regime === 'hibrido') ? `
+        <label style="font-size:11px;font-weight:600;color:#64748B;">Faturamento Últimos 12 Meses (R$)</label>
+        <input type="number" value="${tab.rbt12}" oninput="updateTabField('rbt12', parseFloat(this.value)||0)" />
+        <label style="font-size:11px;font-weight:600;color:#64748B;">Anexo Tributário</label>
+        <select onchange="updateTabField('anexo', this.value)">
+          <option value="anexo1" ${tab.anexo==='anexo1'?'selected':''}>Anexo I (Comércio)</option>
+          <option value="anexo2" ${tab.anexo==='anexo2'?'selected':''}>Anexo II (Indústria)</option>
+          <option value="anexo3" ${tab.anexo==='anexo3'?'selected':''}>Anexo III (Serviço)</option>
+          <option value="anexo5" ${tab.anexo==='anexo5'?'selected':''}>Anexo V (Serviço c/ Fator R)</option>
+        </select>
+        <label style="font-size:11px;font-weight:600;color:#64748B;">Folha Salarial 12m (Para cálculo Fator R)</label>
+        <input type="number" value="${tab.folha12}" oninput="updateTabField('folha12', parseFloat(this.value)||0)" />
+      ` : `
+        <label style="font-size:11px;font-weight:600;color:#64748B;">Alíquota ICMS ou ISS na Saída (%)</label>
+        <input type="number" step="0.1" value="${tab.icmsIssRate}" oninput="updateTabField('icmsIssRate', parseFloat(this.value)||0)" />
+      `}
+      <label style="font-size:11px;font-weight:600;color:#64748B;">Despesas Fixas Rateadas (%)</label>
+      <input type="number" step="0.1" value="${tab.fixedExpensePct}" oninput="updateTabField('fixedExpensePct', parseFloat(this.value)||0)" />
+      <label style="font-size:11px;font-weight:600;color:#64748B;">Taxa Cartão / Maquininha (%)</label>
+      <input type="number" step="0.1" value="${tab.cardFeePct}" oninput="updateTabField('cardFeePct', parseFloat(this.value)||0)" />
+      <label style="font-size:11px;font-weight:600;color:#64748B;">Comissão Marketplace (%)</label>
+      <input type="number" step="0.1" value="${tab.mktFeePct}" oninput="updateTabField('mktFeePct', parseFloat(this.value)||0)" />
+      <label style="font-size:11px;font-weight:700;color:#B45309;">Margem de Lucro Líquida Desejada (%)</label>
+      <input type="number" step="0.5" value="${tab.targetMargin}" oninput="updateTabField('targetMargin', parseFloat(this.value)||0)"
+        style="background:#FFFBEB;border-color:#FCD34D;color:#92400E;font-weight:800;" />
+    </div>
+  `;
   const auditoriaHTML = AppState.viewMode === 'contador' ? `
-    <div class="bg-slate-900 text-slate-100 p-5 rounded-3xl space-y-2 text-xs">
-      <p class="font-extrabold text-amber-400 uppercase">Memória de Cálculo Auditável</p>
-      <div class="flex justify-between"><span>Custo Bruto:</span><span>${fmtBRL(calc.totalBaseCost)}</span></div>
-      <div class="flex justify-between text-teal-400"><span>(-) Créditos Recuperados:</span><span>- ${fmtBRL(calc.totalCredits)}</span></div>
-      <div class="flex justify-between text-rose-400"><span>(+) DIFAL / Adicionais:</span><span>+ ${fmtBRL(calc.totalExtraTax)}</span></div>
-      <div class="flex justify-between font-bold border-t border-slate-700 pt-2"><span>Custo Líquido Contábil:</span><span>${fmtBRL(calc.totalNetCost)}</span></div>
-      ${calc.taxBreakdown.map(t => `<div class="flex justify-between text-slate-300"><span>• ${t.label}</span><span>${(t.rate * 100).toFixed(2)}%</span></div>`).join('')}
+    <div style="background:#0F172A !important;color:#F8FAFC !important;border:none !important;">
+      <p style="font-weight:800;color:#FBBF24;font-size:12px;margin-bottom:12px;">📋 MEMÓRIA DE CÁLCULO AUDITÁVEL (CONTADOR)</p>
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;"><span>Custo Bruto de Aquisição:</span><span>${fmtBRL(calc.totalBaseCost)}</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:#2DD4BF;margin-bottom:6px;"><span>(-) Créditos Tributários Entrada:</span><span>- ${fmtBRL(calc.totalCredits)}</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:#FB7185;margin-bottom:8px;"><span>(+) DIFAL / Adicionais Entrada:</span><span>+ ${fmtBRL(calc.totalExtraTax)}</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800;border-top:1px solid #334155;padding-top:8px;margin-bottom:10px;">
+        <span>Custo Líquido Contábil:</span><span>${fmtBRL(calc.totalNetCost)}</span>
+      </div>
+      ${calc.taxBreakdown.map(t => `<div style="display:flex;justify-content:space-between;font-size:12px;color:#CBD5E1;margin-bottom:4px;"><span>• ${t.label}</span><span>${(t.rate * 100).toFixed(2)}%</span></div>`).join('')}
+      <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:#FBBF24;border-top:1px solid #334155;padding-top:8px;margin-top:8px;">
+        <span>Carga Tributária Efetiva Saída:</span><span>${((calc.exitTaxRate + calc.externalIvaRate) * 100).toFixed(2)}%</span>
+      </div>
     </div>` : '';
 
   document.getElementById('workspace-body').innerHTML = `
-    <div class="lg:col-span-7 space-y-4">
+    <div>
       ${regimeConfigHTML}
-      ${calc.hasSimplesSupplierWarning ? `<div class="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-semibold">⚠️ <strong>Bússola de Compras:</strong> Fornecedor do Simples gera crédito reduzido no Lucro Real.</div>` : ''}
-      <div class="space-y-3">${itemsHTML}</div>
-      <button onclick="addItemSlot()" class="w-full py-3.5 rounded-2xl border-2 border-dashed border-slate-300 text-slate-600 font-bold text-xs no-print">+ Adicionar Linha de Custo</button>
+      ${calc.hasSimplesSupplierWarning ? `<div style="background:#FFFBEB !important;border-color:#F59E0B !important;color:#92400E;font-size:12px;font-weight:700;">⚠️ Bússola de Compras: Fornecedor do Simples gera crédito reduzido no Lucro Real.</div>` : ''}
+      <div>
+        <strong style="display:block;font-size:13px;margin-bottom:12px;">CUSTOS & INSUMOS</strong>
+        ${itemsHTML}
+        <button onclick="addItemSlot()" style="width:100%;padding:14px;border-radius:14px;border:2px dashed #CBD5E1;background:transparent;color:#475569;font-weight:700;font-size:12px;">
+          + Adicionar Linha de Custo
+        </button>
+      </div>
     </div>
-    <div class="lg:col-span-5 space-y-4">
-      <div class="${isLoss ? 'loss-card' : 'gold-card'} p-6 rounded-3xl">
-        <div class="flex justify-between items-start mb-4">
-          <div><span class="text-[11px] font-extrabold uppercase opacity-85">Preço Ideal (Loja / PIX)</span>
-          <h2 class="text-4xl font-extrabold mt-1">${loja.valid ? fmtBRL(loja.price) : 'Inviável'}</h2></div>
-          <button onclick="openShareModal('single')" class="px-3.5 py-2 rounded-xl bg-white/20 text-white text-xs font-bold no-print">Compartilhar ↗</button>
+    <div>
+      <div class="${isLoss ? 'loss-card' : 'gold-card'}">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;">
+          <div>
+            <span style="font-size:11px;font-weight:800;opacity:0.85;">PREÇO IDEAL (LOJA / PIX)</span>
+            <h2 style="font-size:34px;font-weight:800;margin-top:4px;">${loja.valid ? fmtBRL(loja.price) : 'Inviável'}</h2>
+          </div>
+          <button onclick="openShareModal('single')" style="padding:8px 12px;border-radius:12px;border:none;background:rgba(255,255,255,0.22);color:#FFF;font-size:12px;font-weight:700;">
+            Compartilhar ↗
+          </button>
         </div>
-        <div class="grid grid-cols-2 gap-3 pt-4 border-t border-white/20 text-xs">
-          <div><span class="opacity-80 block">Lucro Líquido</span><strong class="text-base font-extrabold">${loja.valid ? fmtBRL(loja.profit) : 'Prejuízo'}</strong></div>
-          <div><span class="opacity-80 block">Custo Líquido</span><strong class="text-base font-extrabold text-teal-100">${fmtBRL(calc.totalNetCost)}</strong></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.25);font-size:12px;">
+          <div><span style="opacity:0.85;display:block;">Lucro Líquido</span><strong style="font-size:16px;">${loja.valid ? fmtBRL(loja.profit) : 'Prejuízo'}</strong></div>
+          <div><span style="opacity:0.85;display:block;">Custo Líquido</span><strong style="font-size:16px;">${fmtBRL(calc.totalNetCost)}</strong></div>
         </div>
       </div>
-      <div class="bg-white p-5 rounded-3xl border border-slate-200 space-y-3">
-        <h4 class="text-xs font-extrabold uppercase text-slate-500">Simulador de Canais</h4>
-        <div class="flex justify-between items-center p-3 rounded-2xl bg-slate-50">
-          <span class="font-bold text-xs text-slate-800">Site / Cartão (+3,5%)</span>
-          <span class="font-extrabold text-sm gold-text">${calc.channels.site.valid ? fmtBRL(calc.channels.site.price) : 'Inviável'}</span>
+
+      <div>
+        <strong style="display:block;font-size:12px;color:#64748B;margin-bottom:12px;">SIMULADOR SIMULTÂNEO DE CANAIS</strong>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:14px;background:#F8FAFC;margin-bottom:8px;">
+          <span style="font-size:12px;font-weight:700;">Site Próprio / Cartão (+3,5%)</span>
+          <span class="gold-text" style="font-size:15px;">${calc.channels.site.valid ? fmtBRL(calc.channels.site.price) : 'Inviável'}</span>
         </div>
-        <div class="flex justify-between items-center p-3 rounded-2xl bg-slate-50">
-          <span class="font-bold text-xs text-slate-800">Marketplaces (${tab.mktFeePct}% + R$${tab.mktFixedFee})</span>
-          <span class="font-extrabold text-sm gold-text">${calc.channels.marketplace.valid ? fmtBRL(calc.channels.marketplace.price) : 'Inviável'}</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:14px;background:#F8FAFC;">
+          <span style="font-size:12px;font-weight:700;">Marketplaces (${tab.mktFeePct}% + R$${tab.mktFixedFee})</span>
+          <span class="gold-text" style="font-size:15px;">${calc.channels.marketplace.valid ? fmtBRL(calc.channels.marketplace.price) : 'Inviável'}</span>
         </div>
       </div>
       ${auditoriaHTML}
     </div>`;
 }
+
 function toggleDrawer() {
   const d = document.getElementById('side-drawer');
   const o = document.getElementById('drawer-overlay');
