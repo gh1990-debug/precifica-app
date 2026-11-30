@@ -600,7 +600,7 @@ function toggleClientDropdown(e) {
       <span>${c.name}</span><span>${active?'✓':''}</span>
     </div>`;
   }).join('');
-  menu.innerHTML = itemsHTML + `<div onclick="document.getElementById('client-dropdown-menu').classList.add('hidden');switchMenuSection('clientes')" style="padding:8px 10px;border-top:1px solid #E2E8F0;margin-top:4px;font-size:11px;font-weight:800;color:#B45309;cursor:pointer;">+ Gerenciar Carteira (100+)</div>`;
+  menu.innerHTML = itemsHTML + `<div onclick="document.getElementById('client-dropdown-menu').classList.add('hidden');switchMenuSection('clientes')" style="padding:8px 10px;border-top:1px solid #E2E8F0;margin-top:4px;font-size:11px;font-weight:800;color:#B45309;cursor:pointer;">+ Gerenciar Clientes</div>`;
   menu.classList.remove('hidden');
 }
 
