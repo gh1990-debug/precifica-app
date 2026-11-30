@@ -941,9 +941,20 @@ function buildCockpitHTML() {
   const battle = TaxEngine.compareAllRegimes(tab);
   const bestReg = battle.filter(b => b.valid).sort((a, b) => a.price - b.price).at(0)?.regime;
   const q = (AppState.searchQuery || '').toLowerCase().trim();
-  const filtered = q
+  const baseList = q
     ? calc.processedItems.filter(it => it.name.toLowerCase().includes(q) || (it.ncm || '').toLowerCase().includes(q))
     : calc.processedItems;
+
+  const sortMode = AppState.sortMode || 'original';
+  let filtered = baseList.slice();
+  if (sortMode === 'tax') {
+    filtered.sort((a, b) => Number(Boolean(a.isExempt)) - Number(Boolean(b.isExempt)));
+  } else if (sortMode === 'price_desc') {
+    filtered.sort((a, b) => (b.netCost || 0) - (a.netCost || 0));
+  } else if (sortMode === 'price_asc') {
+    filtered.sort((a, b) => (a.netCost || 0) - (b.netCost || 0));
+  }
+
   const isDesktopOrSheet = window.innerWidth >= 1024 || AppState.forceSheet;
 
   const simplesInputs = `
@@ -974,9 +985,18 @@ function buildCockpitHTML() {
       <div><label class="field-lbl" style="color:#B45309;">Lucro %</label><input type="number" step="0.5" value="${tab.targetMargin}" oninput="updateTab('targetMargin',parseFloat(this.value)||0)" style="background:#FFFBEB;border-color:#FCD34D;" /></div>
     </div>
   </div>`;
-  const searchBar = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
-    <div style="flex:1;min-width:190px;">
+
+  const searchBar = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
+    <div style="flex:1;min-width:165px;">
       <input id="cockpit-search-inp" type="text" value="${AppState.searchQuery}" oninput="handleSearchInput(this.value)" placeholder="Buscar insumo por nome ou NCM..." style="background:#FFF;" />
+    </div>
+    <div style="width:165px;">
+      <select onchange="AppState.sortMode=this.value;renderCurrentSection();" style="background:${sortMode !== 'original' ? '#FEF3C7' : '#FFF'};border-color:${sortMode !== 'original' ? '#D97706' : '#CBD5E1'};font-size:11px;font-weight:800;padding:7px 8px;">
+        <option value="original" ${sortMode === 'original' ? 'selected' : ''}>Ordem Original</option>
+        <option value="tax" ${sortMode === 'tax' ? 'selected' : ''}>Trib. -> Isentos</option>
+        <option value="price_desc" ${sortMode === 'price_desc' ? 'selected' : ''}>Maior Custo</option>
+        <option value="price_asc" ${sortMode === 'price_asc' ? 'selected' : ''}>Menor Custo</option>
+      </select>
     </div>
     <span style="font-size:11px;font-weight:800;color:#0D9488;">${filtered.length} itens • Custo Liq: ${fmtBRL(calc.totalNetCost)}</span>
   </div>`;
