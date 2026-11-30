@@ -609,3 +609,20 @@ function openLegalModal(type) {
   document.getElementById('legal-modal').classList.remove('hidden');
 }
 function closeLegalModal() { document.getElementById('legal-modal').classList.add('hidden'); }
+let sheetZoomLevel = 1.0;
+function applySheetZoom() {
+  const wrap = document.querySelector('.sheet-table-wrap') || document.getElementById('view-container');
+  const lbl = document.getElementById('sheet-zoom-label');
+  if (wrap) {
+    wrap.style.zoom = sheetZoomLevel;
+  }
+  if (lbl) lbl.textContent = Math.round(sheetZoomLevel * 100) + '%';
+}
+function changeSheetZoom(delta) {
+  sheetZoomLevel = Math.min(1.5, Math.max(0.5, Number((sheetZoomLevel + delta).toFixed(2))));
+  applySheetZoom();
+}
+function resetSheetZoom() {
+  sheetZoomLevel = 1.0;
+  applySheetZoom();
+}
