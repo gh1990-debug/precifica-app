@@ -1458,9 +1458,11 @@ function executeShare(fmt) {
     return `*${t.title}* (${Reflect.get(RegimeLabels, t.regime)})\nCusto: ${fmtBRL(c.totalNetCost)} | Loja: ${fmtBRL(c.channels.loja.price)} | Lucro: ${fmtBRL(c.channels.loja.profit)}`;
   }).join('\n\n');
 
-  if (fmt === 'whatsapp') {
-    window.open('https://wa.me' + encodeURIComponent(AppState.office.name + ' - ' + client.name + '\n\n' + textReport), '_blank');
-  } else if (fmt === 'copy') {
+    if (fmt === 'whatsapp') {
+    const waBase = 'https://wa.me' + '/?text=';
+    window.open(waBase + encodeURIComponent(AppState.office.name + ' - ' + client.name + '\n\n' + textReport), '_blank');
+  }
+ else if (fmt === 'copy') {
     navigator.clipboard.writeText(`${AppState.office.name} (CRC: ${AppState.office.crc})\nCliente: ${client.name}\n\n` + textReport);
     alert('Parecer copiado!');
   } else if (fmt === 'pdf') {
