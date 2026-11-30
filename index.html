@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" href="icon-512.png" />
   <link rel="apple-touch-icon" href="icon-512.png" />
   <meta name="theme-color" content="#0F172A" />
-  <link href="https://googleapis.com" rel="stylesheet">
+<link href="https://googleapis.com" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, sans-serif; font-variant-numeric: tabular-nums; }
     body { background: #F1F5F9; color: #0F172A; min-height: 100vh; display: flex; flex-direction: column; }
@@ -284,18 +284,6 @@
   </script>
 
   <script src="https://jsdelivr.net"></script>
-  <script src="precifica-core.js?v=2026_v10"></script>
-  <script>
-    fetch('precifica-core.js?v=2026_v10', { cache: 'no-store' })
-      .then(r => {
-        if (!r.ok) { alert('ARQUIVO NAO ENCONTRADO: Status ' + r.status); return ''; }
-        return r.text();
-      })
-      .then(code => {
-        if (!code) return;
-        try { new Function(code); }
-        catch (err) { alert('ERRO DE SINTAXE NO JS:\n' + err.message + '\nTotal de letras: ' + code.length); }
-      });
-  </script>
+  <script src="precifica-core.js?v=2026_v12"></script>
 </body>
 </html>
