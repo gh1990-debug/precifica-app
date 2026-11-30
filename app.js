@@ -1,5 +1,5 @@
 const STORAGE_KEY = 'precifica_os_v2026_pro';
-const ADMIN_EMAILS = ['admin@precifica.com.br']; // <-- Coloque aqui o seu e-mail ADM Supremo
+const ADMIN_EMAILS = ['gustavo369pereira@gmail.com']; // <-- Coloque aqui o seu e-mail ADM Supremo
 
 const defaultClient = () => ({
   id: 'cli_' + Date.now(),
