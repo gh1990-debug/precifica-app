@@ -73,3 +73,125 @@
     #share-modal > div, #upgrade-modal > div { background: #FFF; padding: 28px; border-radius: 28px; max-width: 390px; width: 100%; box-shadow: 0 25px 50px rgba(0,0,0,0.25); }
   </style>
 </head>
+<body>
+  <section id="login-screen">
+    <div>
+      <span style="display:inline-block;padding:5px 14px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:1px;background:#F1F5F9;color:#475569;">INTELIGÊNCIA TRIBUTÁRIA 2026</span>
+      <h1>PRECIFICA</h1>
+      <p>Engenharia fiscal de precisão para formação de preço e proteção de margem.</p>
+      <form id="login-form">
+        <input type="email" id="login-email" required placeholder="seu@email.com" />
+        <input type="password" id="login-pass" required placeholder="••••••••" />
+        <button type="submit">Acessar Terminal</button>
+      </form>
+      <div style="margin-top:16px;padding-top:16px;border-top:1px solid #F1F5F9;">
+        <button onclick="enterDemo('free')" style="background:#F1F5F9;color:#334155;">Explorar Plano Gratuito</button>
+        <button onclick="enterDemo('pro')" class="gold-card">Acessar Experiência PRO 👑</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="regime-screen" class="hidden">
+    <header>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div style="width:10px;height:10px;border-radius:99px;background:#D97706;"></div>
+        <strong style="font-size:18px;letter-spacing:-0.5px;">PRECIFICA</strong>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span id="plan-badge-home" style="padding:6px 14px;border-radius:99px;font-size:11px;font-weight:800;background:#E2E8F0;">PLANO GRATUITO</span>
+        <button onclick="toggleDrawer()" style="padding:9px 13px;border-radius:14px;border:1px solid #CBD5E1;background:#FFF;font-weight:800;">☰</button>
+      </div>
+    </header>
+    <main>
+      <span style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:#64748B;text-transform:uppercase;">Enquadramento Fiscal</span>
+      <h2 style="font-size:26px;font-weight:800;letter-spacing:-0.6px;margin-top:4px;">Selecione o Regime Tributário</h2>
+      <p style="font-size:13px;color:#64748B;margin-top:6px;">Ordenado por complexidade tributária • Calibrado 2026</p>
+      <div>
+        <button onclick="selectRegime('simples')" class="regime-btn tone-1">
+          <span>Simples Nacional</span>
+          <span>01 • Anexos I a V com Fator R Automático</span>
+        </button>
+        <button onclick="selectRegime('hibrido')" class="regime-btn tone-2">
+          <span class="pro-lock hidden">PRO</span>
+          <span>Simples Nacional Híbrido</span>
+          <span>02 • Transição 2026 • CBS/IBS por fora B2B</span>
+        </button>
+        <button onclick="selectRegime('presumido')" class="regime-btn tone-3">
+          <span class="pro-lock hidden">PRO</span>
+          <span>Lucro Presumido</span>
+          <span>03 • IRPJ, CSLL, PIS/COFINS + ICMS/ISS</span>
+        </button>
+        <button onclick="selectRegime('real')" class="regime-btn tone-4">
+          <span class="pro-lock hidden">PRO</span>
+          <span>Lucro Real</span>
+          <span>04 • Não-Cumulativo • Créditos Integrais</span>
+        </button>
+      </div>
+    </main>
+    <footer style="text-align:center;font-size:11px;font-weight:600;color:#94A3B8;">PRECIFICA CLOUD ENGINE • 2026</footer>
+  </section>
+  <section id="workspace-screen" class="hidden">
+    <header>
+      <div class="topbar-row">
+        <button onclick="toggleDrawer()" style="padding:8px 12px;border-radius:12px;border:none;background:#F1F5F9;font-weight:800;">☰</button>
+        <div id="tabs-container"></div>
+        <button onclick="showRegimeSelector()" style="padding:8px 14px;border-radius:12px;border:none;background:#0F172A;color:#FFF;font-size:12px;font-weight:700;">+ Aba</button>
+      </div>
+      <div class="topbar-row" style="margin-bottom:0;">
+        <div style="display:flex;gap:4px;background:#F1F5F9;padding:4px;border-radius:12px;">
+          <button id="mode-empresario" onclick="setViewMode('empresario')" style="padding:6px 12px;border-radius:9px;border:none;font-size:11px;font-weight:700;background:#FFF;">Visão Empresário</button>
+          <button id="mode-contador" onclick="setViewMode('contador')" style="padding:6px 12px;border-radius:9px;border:none;font-size:11px;font-weight:700;background:transparent;color:#64748B;">Modo Contador (Auditoria)</button>
+        </div>
+        <label style="padding:6px 12px;border-radius:12px;background:#F0FDFA;border:1px solid #99F6E4;color:#0F766E;font-size:11px;font-weight:700;cursor:pointer;">
+          📄 Importar XML NF-e
+          <input type="file" id="xml-upload" accept=".xml" class="hidden" onchange="handleXMLUpload(event)" />
+        </label>
+      </div>
+    </header>
+    <main id="workspace-body"></main>
+  </section>
+
+  <div id="drawer-overlay" onclick="toggleDrawer()" class="hidden"></div>
+  <aside id="side-drawer" class="-translate-x-full">
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:16px;border-bottom:1px solid #F1F5F9;">
+        <div><strong style="font-size:18px;">PRECIFICA</strong><br><span id="drawer-plan-label" style="font-size:12px;color:#D97706;font-weight:700;">Plano Ativo</span></div>
+        <button onclick="toggleDrawer()" style="border:none;background:none;font-size:18px;color:#64748B;">✕</button>
+      </div>
+      <div style="margin-top:20px;display:flex;flex-direction:column;gap:10px;">
+        <button onclick="showRegimeSelector();toggleDrawer();" style="text-align:left;padding:13px;border-radius:14px;border:none;background:#F8FAFC;font-weight:600;font-size:13px;">➕ Nova Simulação / Regime</button>
+        <button onclick="exportAllTabsBundle();toggleDrawer();" style="text-align:left;padding:13px;border-radius:14px;border:none;background:#F8FAFC;font-weight:600;font-size:13px;">📦 Compartilhar Bloco Completo</button>
+        <button onclick="openUpgradeModal();toggleDrawer();" style="text-align:left;padding:13px;border-radius:14px;border:none;background:#FFFBEB;color:#92400E;font-weight:700;font-size:13px;">👑 Assinar Plano PRO</button>
+      </div>
+    </div>
+    <button onclick="logout()" style="width:100%;padding:13px;border-radius:14px;border:none;background:#F1F5F9;font-weight:700;font-size:13px;">Sair da Conta</button>
+  </aside>
+  <div id="share-modal" class="hidden">
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <h3 id="share-modal-title" style="font-size:18px;font-weight:800;">Compartilhar Estudo</h3>
+        <button onclick="closeShareModal()" style="border:none;background:none;font-size:18px;">✕</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <button onclick="executeShare('whatsapp')" style="padding:15px;border-radius:16px;border:1px solid #A7F3D0;background:#ECFDF5;color:#065F46;font-weight:700;font-size:13px;">💬 WhatsApp</button>
+        <button onclick="executeShare('pdf')" style="padding:15px;border-radius:16px;border:1px solid #CBD5E1;background:#F8FAFC;font-weight:700;font-size:13px;">🖨️ PDF / Laudo</button>
+        <button onclick="executeShare('csv')" style="padding:15px;border-radius:16px;border:1px solid #BFDBFE;background:#EFF6FF;color:#1E40AF;font-weight:700;font-size:13px;">📊 CSV Excel</button>
+        <button onclick="executeShare('xml')" style="padding:15px;border-radius:16px;border:1px solid #DDD6FE;background:#F5F3FF;color:#5B21B6;font-weight:700;font-size:13px;">⚙️ XML ERP</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="upgrade-modal" class="hidden">
+    <div style="text-align:center;">
+      <span class="gold-card" style="display:inline-block;padding:5px 14px;border-radius:99px;font-size:11px;font-weight:800;margin-bottom:12px;">PRECIFICA PRO</span>
+      <h3 style="font-size:20px;font-weight:800;margin-bottom:10px;">Desbloqueie o Terminal Completo</h3>
+      <p style="font-size:13px;color:#64748B;margin-bottom:18px;line-height:1.5;">Simples Híbrido, Lucro Presumido, Lucro Real, Batalha de Regimes e exportação XML/PDF.</p>
+      <button onclick="activateProDemo()" class="gold-card" style="width:100%;padding:15px;border-radius:14px;font-weight:800;font-size:14px;margin-bottom:10px;">Assinar via Mercado Pago</button>
+      <button onclick="closeUpgradeModal()" style="border:none;background:none;font-size:12px;color:#64748B;font-weight:600;">Continuar no Plano Gratuito</button>
+    </div>
+  </div>
+
+  <script src="tax-engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
