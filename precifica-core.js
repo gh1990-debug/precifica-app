@@ -1298,6 +1298,31 @@ function buildVisao360HTML() {
       </div>
     </div>`;
 }
+function updateTaxGlobalParam(key, val) {
+  if (!AppState.taxOverrides) AppState.taxOverrides = {};
+  Reflect.set(AppState.taxOverrides, key, val);
+  persistState();
+  renderCurrentSection();
+}
+
+function updateTaxYearParam(year, field, val) {
+  if (!AppState.taxOverrides) AppState.taxOverrides = {};
+  if (!AppState.taxOverrides.years) AppState.taxOverrides.years = {};
+  const defYear = Reflect.get(TaxEngine.getDefaultTaxParams().years, 'y' + year);
+  const curYear = Reflect.get(AppState.taxOverrides.years, 'y' + year) || Object.assign({}, defYear);
+  Reflect.set(curYear, field, val);
+  Reflect.set(AppState.taxOverrides.years, 'y' + year, curYear);
+  persistState();
+  renderCurrentSection();
+}
+
+function resetTaxParamsToLegal() {
+  if (!confirm('Restaurar todas as aliquotas para o padrao legal oficial (EC 132/2023)?')) return;
+  AppState.taxOverrides = {};
+  persistState();
+  renderCurrentSection();
+}
+
 function buildReformaHTML() {
   const tab = getTab();
   const years = Array.from({ length: 8 }, (_, i) => 2026 + i);
@@ -1305,6 +1330,8 @@ function buildReformaHTML() {
   const firstIt = tab.items.at(0);
   const calc = TaxEngine.calculatePricing(tab, curYear);
   const loja = calc.channels.loja;
+  const cfg = TaxEngine.getEffectiveTaxConfig();
+  const ref = TaxEngine.getReformaYear(curYear);
 
   const yearPills = years.map(y => `
     <button type="button" onclick="updateTab('reformaYear', ${y})"
@@ -1340,8 +1367,32 @@ function buildReformaHTML() {
         <div><label class="field-lbl">Mark-Up %</label><strong>${((loja.markup - 1) * 100).toFixed(1)}%</strong></div>
       </div>
       ${taxRows}
+    </div>
+    <div class="panel-box" style="border-left:4px solid #0D9488;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <div>
+          <strong style="font-size:13px;display:block;color:#0F172A;">PARAMETROS LEGAIS & NCM EDITAVEIS (AJUSTE DE PORTARIAS)</strong>
+          <span style="font-size:11px;color:#64748B;">Altere abaixo caso o Governo publique novas aliquotas — atualiza toda a planilha na hora.</span>
+        </div>
+        <button type="button" onclick="resetTaxParamsToLegal()" style="padding:6px 11px;border-radius:9px;border:1px solid #CBD5E1;background:#F8FAFC;font-size:11px;font-weight:800;cursor:pointer;">↺ Restaurar Padrao Legal</button>
+      </div>
+      <p style="font-size:10px;font-weight:800;color:#B45309;margin-bottom:6px;">REGRAS DE TRANSICAO DO ANO ${curYear}</p>
+      <div class="grid-4" style="margin-bottom:12px;">
+        <div><label class="field-lbl">CBS ${curYear} (%)</label><input type="number" step="0.1" value="${ref.rawCbs}" onchange="updateTaxYearParam(${curYear},'cbsRate',parseFloat(this.value)||0)" /></div>
+        <div><label class="field-lbl">IBS ${curYear} (%)</label><input type="number" step="0.1" value="${ref.rawIbs}" onchange="updateTaxYearParam(${curYear},'ibsRate',parseFloat(this.value)||0)" /></div>
+        <div><label class="field-lbl">Fator PIS/COFINS (%)</label><input type="number" step="1" value="${ref.rawPisFactor}" onchange="updateTaxYearParam(${curYear},'pisCofinsFactor',parseFloat(this.value)||0)" /></div>
+        <div><label class="field-lbl">Fator ICMS/ISS (%)</label><input type="number" step="1" value="${ref.rawIcmsFactor}" onchange="updateTaxYearParam(${curYear},'icmsIssFactor',parseFloat(this.value)||0)" /></div>
+      </div>
+      <p style="font-size:10px;font-weight:800;color:#0F766E;margin-bottom:6px;">ALIQUOTAS GERAIS DE NCM, CREDITOS & ST</p>
+      <div class="grid-4">
+        <div><label class="field-lbl">PIS/COFINS Real (%)</label><input type="number" step="0.01" value="${cfg.pisCofinsRate}" onchange="updateTaxGlobalParam('pisCofinsRate',parseFloat(this.value)||0)" /></div>
+        <div><label class="field-lbl">Cred. ICMS Padrao (%)</label><input type="number" step="0.1" value="${cfg.icmsDefaultCredit}" onchange="updateTaxGlobalParam('icmsDefaultCredit',parseFloat(this.value)||0)" /></div>
+        <div><label class="field-lbl">Cred. ICMS Simples (%)</label><input type="number" step="0.1" value="${cfg.icmsSimplesCredit}" onchange="updateTaxGlobalParam('icmsSimplesCredit',parseFloat(this.value)||0)" /></div>
+        <div><label class="field-lbl">Aliq. Interna ST/MVA (%)</label><input type="number" step="0.1" value="${cfg.stInternalRate}" onchange="updateTaxGlobalParam('stInternalRate',parseFloat(this.value)||0)" /></div>
+      </div>
     </div>`;
 }
+
 
 function buildCalculadorasHTML() {
   return `<div class="grid-2">
