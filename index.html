@@ -2,172 +2,74 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PRECIFICA | Cockpit Tributário & Formação de Preço</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PRECIFICA | Inteligência Tributária & Formação de Preço</title>
+  <link rel="preconnect" href="https://googleapis.com">
+  <link href="https://googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-    body { background: #EEF2F6; color: #0F172A; min-height: 100vh; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; font-variant-numeric: tabular-nums; }
+    body { background: radial-gradient(circle at top right, #F8FAFC, #E2E8F0); color: #0F172A; min-height: 100vh; -webkit-font-smoothing: antialiased; }
     .hidden { display: none !important; }
-    #login-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
-    #login-screen > div { background: #FFF; width: 100%; max-width: 400px; padding: 32px 24px; border-radius: 26px; box-shadow: 0 20px 40px rgba(15,23,42,0.08); text-align: center; }
-    #login-screen h1 { font-size: 30px; font-weight: 800; margin: 10px 0 6px; }
-    #login-screen p { font-size: 13px; color: #64748B; margin-bottom: 20px; }
-    #login-screen input { width: 100%; padding: 13px; margin-bottom: 10px; border-radius: 12px; border: 1px solid #CBD5E1; background: #F8FAFC; font-size: 14px; }
-    #login-screen button { width: 100%; padding: 14px; border-radius: 12px; border: none; font-weight: 700; font-size: 14px; margin-bottom: 8px; cursor: pointer; }
-    #login-form button { background: #0F172A; color: #FFF; }
-    #regime-screen { min-height: 100vh; display: flex; flex-direction: column; justify-content: space-between; padding: 24px; }
-    #regime-screen header { display: flex; justify-content: space-between; align-items: center; max-width: 1200px; width: 100%; margin: 0 auto; }
+
+    /* LOGIN LUXO MINIMALISTA */
+    #login-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+    #login-screen > div { background: rgba(255,255,255,0.92); backdrop-filter: blur(16px); width: 100%; max-width: 410px; padding: 40px 30px; border-radius: 32px; box-shadow: 0 25px 50px -12px rgba(15,23,42,0.12), 0 0 0 1px rgba(255,255,255,0.8); text-align: center; }
+    #login-screen h1 { font-size: 32px; font-weight: 800; letter-spacing: -1px; margin: 12px 0 6px; color: #0F172A; }
+    #login-screen p { font-size: 13px; color: #64748B; margin-bottom: 26px; line-height: 1.5; }
+    #login-screen input { width: 100%; padding: 14px 16px; margin-bottom: 12px; border-radius: 14px; border: 1px solid #E2E8F0; background: #F8FAFC; font-size: 14px; transition: all 0.2s; }
+    #login-screen input:focus { outline: none; border-color: #0F172A; background: #FFF; box-shadow: 0 0 0 4px rgba(15,23,42,0.06); }
+    #login-screen button { width: 100%; padding: 15px; border-radius: 14px; border: none; font-weight: 700; font-size: 14px; margin-bottom: 10px; cursor: pointer; transition: transform 0.15s, box-shadow 0.2s; }
+    #login-screen button:active { transform: scale(0.98); }
+    #login-form button { background: #0F172A; color: #FFF; box-shadow: 0 10px 20px rgba(15,23,42,0.18); }
+
+    /* TELA 2: SELEÇÃO DE REGIMES TOM SOBRE TOM ACETINADO */
+    #regime-screen { min-height: 100vh; display: flex; flex-direction: column; justify-content: space-between; padding: 28px 20px; }
+    #regime-screen header { display: flex; justify-content: space-between; align-items: center; max-width: 1100px; width: 100%; margin: 0 auto; }
     #regime-screen main { max-width: 460px; width: 100%; margin: auto; text-align: center; }
-    #regime-screen main > div { display: flex; flex-direction: column; gap: 12px; margin-top: 22px; }
-    .regime-btn { width: 100%; padding: 20px; border-radius: 20px; border: none; cursor: pointer; text-align: center; position: relative; box-shadow: 0 8px 20px rgba(15,23,42,0.08); }
-    .regime-btn span:first-of-type { display: block; font-size: 18px; font-weight: 800; margin-bottom: 3px; }
-    .regime-btn span:last-of-type { display: block; font-size: 12px; opacity: 0.85; }
-    .tone-1 { background: linear-gradient(135deg, #E2E8F0, #CBD5E1); color: #0F172A; }
+    #regime-screen main > div { display: flex; flex-direction: column; gap: 14px; margin-top: 28px; }
+    .regime-btn { width: 100%; padding: 22px 24px; border-radius: 24px; border: 1px solid rgba(255,255,255,0.15); cursor: pointer; text-align: center; position: relative; box-shadow: 0 12px 28px -6px rgba(15,23,42,0.12); transition: all 0.22s cubic-bezier(0.25,0.8,0.25,1); }
+    .regime-btn:hover { transform: translateY(-2px); box-shadow: 0 18px 34px -6px rgba(15,23,42,0.18); }
+    .regime-btn:active { transform: scale(0.98); }
+    .regime-btn span:first-of-type { display: block; font-size: 18px; font-weight: 800; letter-spacing: -0.3px; margin-bottom: 4px; }
+    .regime-btn span:last-of-type { display: block; font-size: 12px; opacity: 0.85; font-weight: 500; }
+    .tone-1 { background: linear-gradient(135deg, #F1F5F9, #CBD5E1); color: #0F172A; border-color: #CBD5E1; }
     .tone-2 { background: linear-gradient(135deg, #64748B, #475569); color: #FFF; }
     .tone-3 { background: linear-gradient(135deg, #334155, #1E293B); color: #FFF; }
-    .tone-4 { background: linear-gradient(135deg, #0F172A, #020617); color: #FFF; }
-    .pro-lock { position: absolute; top: 12px; right: 14px; background: #F59E0B; color: #0F172A; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 99px; }
-    /* COCKPIT TELA CHEIA (WIDESCREEN 3 COLUNAS NO PC) */
-    #workspace-screen header { background: #FFF; padding: 10px 16px; border-bottom: 1px solid #CBD5E1; position: sticky; top: 0; z-index: 20; }
-    .topbar-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; margin-bottom: 6px; }
+    .tone-4 { background: linear-gradient(135deg, #0F172A, #020617); color: #FFF; border-color: #334155; }
+    .pro-lock { position: absolute; top: 14px; right: 16px; background: linear-gradient(135deg, #F59E0B, #D97706); color: #FFF; font-size: 10px; font-weight: 800; padding: 3px 9px; border-radius: 99px; letter-spacing: 0.5px; box-shadow: 0 4px 10px rgba(217,119,6,0.3); }
+
+    /* WORKSPACE COCKPIT WIDESCREEN */
+    #workspace-screen header { background: rgba(255,255,255,0.88); backdrop-filter: blur(14px); padding: 12px 18px; border-bottom: 1px solid rgba(203,213,225,0.7); position: sticky; top: 0; z-index: 25; }
+    .topbar-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin-bottom: 8px; }
     #tabs-container { display: flex; gap: 6px; overflow-x: auto; flex: 1; }
-    #tabs-container > div { padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; }
-    #workspace-body { width: 100%; padding: 14px; display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
+    #tabs-container > div { padding: 8px 14px; border-radius: 12px; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; transition: all 0.15s; }
+    #workspace-body { width: 100%; padding: 16px 16px 90px; display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
     @media (min-width: 1024px) {
-      #workspace-body { grid-template-columns: 310px 1.2fr 1fr; height: calc(100vh - 96px); overflow: hidden; }
+      #workspace-body { grid-template-columns: 320px 1.25fr 1fr; height: calc(100vh - 102px); overflow: hidden; padding-bottom: 16px; }
       .cockpit-col { height: 100%; overflow-y: auto; padding-right: 4px; }
+      .cockpit-col::-webkit-scrollbar { width: 4px; }
+      .cockpit-col::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 99px; }
+      .mobile-floating-bar { display: none !important; }
     }
-    .panel-box { background: #FFF; padding: 16px; border-radius: 18px; border: 1px solid #CBD5E1; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(15,23,42,0.03); }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-    label.field-lbl { display: block; font-size: 10px; font-weight: 700; color: #475569; text-transform: uppercase; margin-bottom: 3px; }
-    #workspace-body input, #workspace-body select { width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid #CBD5E1; background: #F8FAFC; font-size: 13px; margin-bottom: 8px; }
-    .gold-card { background: linear-gradient(135deg, #D97706, #F59E0B, #B45309) !important; color: #FFF !important; border: none !important; box-shadow: 0 10px 24px rgba(217,119,6,0.28) !important; }
+    .panel-box { background: #FFFFFF; padding: 20px; border-radius: 22px; border: 1px solid rgba(226,232,240,0.9); margin-bottom: 14px; box-shadow: 0 10px 25px -5px rgba(15,23,42,0.04); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    label.field-lbl { display: block; font-size: 10px; font-weight: 700; color: #64748B; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 4px; }
+    #workspace-body input, #workspace-body select { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid #E2E8F0; background: #F8FAFC; font-size: 13px; font-weight: 600; color: #0F172A; margin-bottom: 10px; transition: all 0.18s; }
+    #workspace-body input:focus, #workspace-body select:focus { outline: none; border-color: #0F172A; background: #FFF; box-shadow: 0 0 0 3px rgba(15,23,42,0.06); }
+
+    /* OURO METÁLICO GRADIENTE & INDICADORES SEMÂNTICOS */
+    .gold-card { background: linear-gradient(135deg, #B45309 0%, #D97706 45%, #F59E0B 100%) !important; color: #FFF !important; border: none !important; box-shadow: 0 16px 32px -6px rgba(217,119,6,0.35) !important; }
     .gold-text { color: #B45309; font-weight: 800; }
-    .loss-card { background: linear-gradient(135deg, #DC2626, #991B1B) !important; color: #FFF !important; }
+    .loss-card { background: linear-gradient(135deg, #991B1B 0%, #DC2626 100%) !important; color: #FFF !important; box-shadow: 0 16px 32px -6px rgba(220,38,38,0.35) !important; }
     .neutral-slot { background: #F1F5F9 !important; opacity: 0.85; }
-    #side-drawer { position: fixed; top: 0; left: 0; width: 270px; height: 100vh; background: #FFF; z-index: 50; padding: 24px; box-shadow: 10px 0 30px rgba(0,0,0,0.18); display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.25s; }
+
+    /* BARRA FLUTUANTE MOBILE (PREÇO AO VIVO SEM ROLAR) */
+    .mobile-floating-bar { position: fixed; bottom: 14px; left: 14px; right: 14px; background: rgba(15,23,42,0.95); backdrop-filter: blur(12px); color: #FFF; padding: 12px 18px; border-radius: 20px; display: flex; justify-content: space-between; align-items: center; z-index: 30; box-shadow: 0 15px 30px rgba(15,23,42,0.3); border: 1px solid rgba(255,255,255,0.12); }
+
+    #side-drawer { position: fixed; top: 0; left: 0; width: 280px; height: 100vh; background: #FFF; z-index: 50; padding: 26px; box-shadow: 15px 0 40px rgba(0,0,0,0.18); display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.25s cubic-bezier(0.25,0.8,0.25,1); }
     .-translate-x-full { transform: translateX(-105%); }
-    #drawer-overlay, #share-modal, #upgrade-modal { position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 40; display: flex; align-items: center; justify-content: center; padding: 20px; }
-    #share-modal > div, #upgrade-modal > div { background: #FFF; padding: 24px; border-radius: 22px; max-width: 380px; width: 100%; }
+    #drawer-overlay, #share-modal, #upgrade-modal { position: fixed; inset: 0; background: rgba(15,23,42,0.6); backdrop-filter: blur(4px); z-index: 40; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    #share-modal > div, #upgrade-modal > div { background: #FFF; padding: 28px; border-radius: 28px; max-width: 390px; width: 100%; box-shadow: 0 25px 50px rgba(0,0,0,0.25); }
   </style>
 </head>
-<body>
-  <section id="login-screen">
-    <div>
-      <span style="display:inline-block;padding:4px 12px;border-radius:99px;font-size:11px;font-weight:700;background:#F1F5F9;color:#475569;">TERMINAL FISCAL 2026</span>
-      <h1>PRECIFICA</h1>
-      <p>Cockpit de engenharia tributária e formação de preço em tempo real.</p>
-      <form id="login-form">
-        <input type="email" id="login-email" required placeholder="seu@email.com" />
-        <input type="password" id="login-pass" required placeholder="••••••••" />
-        <button type="submit">Acessar Plataforma</button>
-      </form>
-      <div style="margin-top:14px;padding-top:14px;border-top:1px solid #E2E8F0;">
-        <button onclick="enterDemo('free')" style="background:#F1F5F9;color:#334155;">Entrar Plano Gratuito (Teste)</button>
-        <button onclick="enterDemo('pro')" class="gold-card">Entrar Plano PRO (Cockpit Completo)</button>
-      </div>
-    </div>
-  </section>
-
-  <section id="regime-screen" class="hidden">
-    <header>
-      <strong style="font-size:18px;">PRECIFICA</strong>
-      <div style="display:flex;align-items:center;gap:10px;">
-        <span id="plan-badge-home" style="padding:5px 12px;border-radius:99px;font-size:11px;font-weight:700;background:#E2E8F0;">PLANO GRATUITO</span>
-        <button onclick="toggleDrawer()" style="padding:8px 12px;border-radius:12px;border:1px solid #CBD5E1;background:#FFF;">☰</button>
-      </div>
-    </header>
-    <main>
-      <h2 style="font-size:22px;font-weight:800;">Selecione o Regime Base</h2>
-      <p style="font-size:13px;color:#64748B;margin-top:4px;">Do mais simples ao mais complexo, calibrado para 2026.</p>
-      <div>
-        <button onclick="selectRegime('simples')" class="regime-btn tone-1">
-          <span>Simples Nacional</span>
-          <span>Anexos I a V • Fator R Automático</span>
-        </button>
-        <button onclick="selectRegime('hibrido')" class="regime-btn tone-2">
-          <span class="pro-lock hidden">PRO</span>
-          <span>Simples Nacional Híbrido</span>
-          <span>Transição 2026 • CBS/IBS por fora B2B</span>
-        </button>
-        <button onclick="selectRegime('presumido')" class="regime-btn tone-3">
-          <span class="pro-lock hidden">PRO</span>
-          <span>Lucro Presumido</span>
-          <span>IRPJ, CSLL, PIS/COFINS + ICMS/ISS</span>
-        </button>
-        <button onclick="selectRegime('real')" class="regime-btn tone-4">
-          <span class="pro-lock hidden">PRO</span>
-          <span>Lucro Real</span>
-          <span>Não-Cumulativo • Créditos Integrais</span>
-        </button>
-      </div>
-    </main>
-    <footer style="text-align:center;font-size:12px;color:#94A3B8;">Legislação Tributária Brasileira • 2026</footer>
-  </section>
-  <section id="workspace-screen" class="hidden">
-    <header>
-      <div class="topbar-row">
-        <button onclick="toggleDrawer()" style="padding:7px 11px;border-radius:10px;border:none;background:#F1F5F9;font-weight:800;">☰</button>
-        <div id="tabs-container"></div>
-        <button onclick="showRegimeSelector()" style="padding:7px 12px;border-radius:10px;border:none;background:#0F172A;color:#FFF;font-size:12px;font-weight:700;">+ Aba</button>
-      </div>
-      <div class="topbar-row" style="margin-bottom:0;">
-        <div style="display:flex;gap:4px;background:#F1F5F9;padding:3px;border-radius:10px;">
-          <button id="mode-empresario" onclick="setViewMode('empresario')" style="padding:5px 10px;border-radius:8px;border:none;font-size:11px;font-weight:700;background:#FFF;">Visão Empresário</button>
-          <button id="mode-contador" onclick="setViewMode('contador')" style="padding:5px 10px;border-radius:8px;border:none;font-size:11px;font-weight:700;background:transparent;color:#64748B;">Modo Contador (Auditoria)</button>
-        </div>
-        <label style="padding:5px 11px;border-radius:10px;background:#F0FDFA;border:1px solid #99F6E4;color:#115E59;font-size:11px;font-weight:700;cursor:pointer;">
-          📄 Importar XML NF-e
-          <input type="file" id="xml-upload" accept=".xml" class="hidden" onchange="handleXMLUpload(event)" />
-        </label>
-      </div>
-    </header>
-    <main id="workspace-body"></main>
-  </section>
-
-  <div id="drawer-overlay" onclick="toggleDrawer()" class="hidden"></div>
-  <aside id="side-drawer" class="-translate-x-full">
-    <div>
-      <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;border-bottom:1px solid #E2E8F0;">
-        <div><strong>PRECIFICA</strong><br><span id="drawer-plan-label" style="font-size:12px;color:#D97706;font-weight:700;">Plano Ativo</span></div>
-        <button onclick="toggleDrawer()" style="border:none;background:none;font-size:18px;">✕</button>
-      </div>
-      <div style="margin-top:18px;display:flex;flex-direction:column;gap:8px;">
-        <button onclick="showRegimeSelector();toggleDrawer();" style="text-align:left;padding:12px;border-radius:12px;border:none;background:#F8FAFC;font-weight:600;">➕ Nova Simulação / Regime</button>
-        <button onclick="exportAllTabsBundle();toggleDrawer();" style="text-align:left;padding:12px;border-radius:12px;border:none;background:#F8FAFC;font-weight:600;">📦 Compartilhar Bloco Completo</button>
-        <button onclick="openUpgradeModal();toggleDrawer();" style="text-align:left;padding:12px;border-radius:12px;border:none;background:#FFFBEB;color:#92400E;font-weight:700;">👑 Assinar Plano PRO</button>
-      </div>
-    </div>
-    <button onclick="logout()" style="width:100%;padding:12px;border-radius:12px;border:none;background:#F1F5F9;font-weight:700;">Sair da Conta</button>
-  </aside>
-
-  <div id="share-modal" class="hidden">
-    <div>
-      <div style="display:flex;justify-content:space-between;margin-bottom:14px;">
-        <h3 id="share-modal-title">Compartilhar Estudo</h3>
-        <button onclick="closeShareModal()" style="border:none;background:none;font-size:18px;">✕</button>
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-        <button onclick="executeShare('whatsapp')" style="padding:14px;border-radius:14px;border:1px solid #A7F3D0;background:#ECFDF5;color:#065F46;font-weight:700;">💬 WhatsApp</button>
-        <button onclick="executeShare('pdf')" style="padding:14px;border-radius:14px;border:1px solid #CBD5E1;background:#F8FAFC;font-weight:700;">🖨️ PDF / Laudo (PRO)</button>
-        <button onclick="executeShare('csv')" style="padding:14px;border-radius:14px;border:1px solid #BFDBFE;background:#EFF6FF;color:#1E40AF;font-weight:700;">📊 CSV Excel (PRO)</button>
-        <button onclick="executeShare('xml')" style="padding:14px;border-radius:14px;border:1px solid #DDD6FE;background:#F5F3FF;color:#5B21B6;font-weight:700;">⚙️ XML ERP (PRO)</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="upgrade-modal" class="hidden">
-    <div style="text-align:center;">
-      <span class="gold-card" style="display:inline-block;padding:4px 12px;border-radius:99px;font-size:11px;font-weight:800;margin-bottom:10px;">PRECIFICA PRO</span>
-      <h3 style="margin-bottom:10px;">Desbloqueie o Cockpit Completo</h3>
-      <p style="font-size:13px;color:#64748B;margin-bottom:16px;">Simples Híbrido, Lucro Presumido, Lucro Real, Batalha de Regimes e exportação XML/PDF.</p>
-      <button onclick="activateProDemo()" class="gold-card" style="width:100%;padding:14px;border-radius:14px;font-weight:800;margin-bottom:10px;">Assinar via Mercado Pago</button>
-      <button onclick="closeUpgradeModal()" style="border:none;background:none;font-size:12px;color:#64748B;">Continuar Gratuito</button>
-    </div>
-  </div>
-
-  <script src="tax-engine.js"></script>
-  <script src="app.js"></script>
-</body>
-</html>
