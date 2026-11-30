@@ -2,7 +2,8 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.4, maximum-scale=3.0, user-scalable=yes" />
+
   <title>PRECIFICA | Sistema Operacional Tributário & Precificação</title>
   <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" href="icon-512.png" />
@@ -215,11 +216,19 @@
             <label style="padding:6px 10px;border-radius:9px;background:#F0FDFA;border:1px solid #99F6E4;color:#0F766E;font-size:11px;font-weight:700;cursor:pointer;">📄 XML<input type="file" id="xml-upload" accept=".xml" class="hidden" onchange="handleXMLUpload(event)" /></label>
           </div>
         </div>
-        <div id="cockpit-subbar" class="cmd-row">
-          <button type="button" id="btn-sheet-toggle" onclick="toggleSheetForceMode()" class="mobile-only" style="padding:5px 10px;border-radius:8px;border:1px solid #CBD5E1;background:#FFF;font-size:11px;font-weight:800;">⛶ Modo Planilha</button>
-          <div id="tabs-container"></div>
-          <button type="button" onclick="showRegimeSelector()" style="padding:6px 11px;border-radius:9px;border:none;background:#0F172A;color:#FFF;font-size:11px;font-weight:700;cursor:pointer;">+ Aba</button>
-        </div>
+      <div id="cockpit-subbar" class="cmd-row">
+       <div style="display:flex;align-items:center;gap:5px;">
+         <button type="button" id="btn-sheet-toggle" onclick="toggleSheetForceMode()" class="mobile-only" style="padding:5px 10px;border-radius:8px;border:1px solid #CBD5E1;background:#FFF;font-size:11px;font-weight:800;">⛶ Modo Planilha</button>
+         <div style="display:inline-flex;align-items:center;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:8px;overflow:hidden;">
+           <button type="button" onclick="changeSheetZoom(-0.1)" title="Diminuir Zoom (Afastar)" style="padding:5px 8px;border:none;background:transparent;font-size:11px;font-weight:800;cursor:pointer;">🔍-</button>
+           <span id="sheet-zoom-label" onclick="resetSheetZoom()" title="Restaurar 100%" style="padding:5px 6px;font-size:10px;font-weight:800;color:#475569;cursor:pointer;">100%</span>
+           <button type="button" onclick="changeSheetZoom(0.1)" title="Aumentar Zoom (Aproximar)" style="padding:5px 8px;border:none;background:transparent;font-size:11px;font-weight:800;cursor:pointer;">🔍+</button>
+         </div>
+       </div>
+       <div id="tabs-container"></div>
+       <button type="button" onclick="showRegimeSelector()" style="padding:6px 11px;border-radius:9px;border:none;background:#0F172A;color:#FFF;font-size:11px;font-weight:700;cursor:pointer;">+ Aba</button>
+     </div>
+
       </header>
       <main id="view-container"></main>
       <footer class="legal-footer"><a onclick="openLegalModal('termos')">Termos de Uso</a> • <a onclick="openLegalModal('privacidade')">Política de Privacidade (LGPD)</a> • <a onclick="openLegalModal('reembolso')">Assinatura & Reembolso</a> • <a onclick="openLegalModal('suporte')">Suporte Oficial</a></footer>
